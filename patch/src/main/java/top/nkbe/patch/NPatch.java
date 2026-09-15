@@ -126,6 +126,9 @@ public class NPatch {
     @Parameter(names = {"--extract-libs"}, description = "Force android:extractNativeLibs=\"true\" in the manifest so the installer unpacks the app's native libraries")
     private boolean extractNativeLibs = false;
 
+    @Parameter(names = {"--add-permission"}, description = "Add <uses-permission> to manifest. Repeat flag for multiple permissions.")
+    private List<String> addPermissions = new ArrayList<>();
+
     @Parameter(names = {"-k", "--keystore"}, arity = 4, description = "Set custom signature keystore. Followed by 4 arguments: keystore path, keystore password, keystore alias, keystore alias password")
     private List<String> keystoreArgs = null;
 
@@ -825,6 +828,11 @@ public class NPatch {
         if (extractNativeLibs) {
             logger.i("Override extractNativeLibs: true");
             property.addApplicationAttribute(new AttributeItem(NodeValue.Application.EXTRACTNATIVELIBS, Boolean.TRUE));
+        }
+        if (addPermissions != null && !addPermissions.isEmpty()) {
+            for (String p : addPermissions) {
+                property.addUsesPermission(p);
+            }
         }
 
         if (!targetPackage.equals(originPackage)) {
