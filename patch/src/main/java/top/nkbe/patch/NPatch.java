@@ -111,7 +111,7 @@ public class NPatch {
     @Parameter(names = {"--useMicroG"}, description = "Redirect GMS calls to community MicroG")
     private boolean useMicroG = false;
 
-    @Parameter(names = {"--outputLog"}, description = "Output Log to Media")
+    @Parameter(names = {"--outputLog"}, arity = 1, description = "Output Log to Media")
     private boolean outputLog = true;
 
     @Parameter(names = {"--hidelibs"}, description = "Exempt basic environment checks by sanitizing ART and sensitive system library visibility")
