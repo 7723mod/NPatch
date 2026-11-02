@@ -74,6 +74,10 @@ androidComponents.onVariants { variant ->
     val copySoTask = tasks.register<Copy>("copySo$variantCapped") {
         dependsOn("assemble$variantCapped")
         dependsOn("strip${variantCapped}DebugSymbols")
+        doFirst {
+            File(assetsDir, "so").deleteRecursively()
+            File(assetsDir, "libnpatch.so").delete()
+        }
         from(
             fileTree(
                 "dir" to layout.buildDirectory.dir("intermediates/stripped_native_libs/${variant.name}/strip${variantCapped}DebugSymbols/out/lib"),
@@ -81,6 +85,12 @@ androidComponents.onVariants { variant ->
             )
         )
         into(File(assetsDir, "so"))
+        doLast {
+            val arm64So = File(assetsDir, "so/arm64-v8a/libnpatch.so")
+            if (arm64So.isFile) {
+                arm64So.copyTo(File(assetsDir, "libnpatch.so"), overwrite = true)
+            }
+        }
     }
 
     tasks.register("copy$variantCapped") {

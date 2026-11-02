@@ -46,6 +46,7 @@ import java.util.Objects;
 @SuppressLint("UnsafeDynamicallyLoadedCode")
 public class LSPAppComponentFactoryStub extends AppComponentFactory {
     private static final String TAG = "NPatch-MetaLoader";
+    private static final String NATIVE_LIB_ASSET_PATH = "assets/npatch/libnpatch.so";
     private static final Map<String, String> ABI_BY_INSTRUCTION_SET = new HashMap<>(4);
 
     /** Consumed by the native bootstrap; published before the library is loaded. */
@@ -56,11 +57,6 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         ABI_BY_INSTRUCTION_SET.put("arm64", "arm64-v8a");
         ABI_BY_INSTRUCTION_SET.put("x86_64", "x86_64");
 
-        // Class initialization is what installs the hook, exactly as upstream LSPatch does it. The
-        // framework loads this class to run whichever instantiateXxx it needs first, so the native
-        // hook is always in place before the original factory is consulted -- no component hook has
-        // to be overridden to get that ordering, and this class stops being reachable once
-        // ApplicationInfo.appComponentFactory names the original factory again.
         if (ActivityThread.currentActivityThread() == null) {
             Log.i(TAG, "Skip bootstrap in app zygote");
         } else {
@@ -115,7 +111,14 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
 
         File nativeFile = createTempSoFile(Process.myUid() / 100000);
         String nativeAsset = "assets/npatch/so/" + abi + "/libnpatch.so";
-        try (InputStream input = requireResource(loader, nativeAsset);
+        InputStream rawInput = loader.getResourceAsStream(nativeAsset);
+        if (rawInput == null && "arm64-v8a".equals(abi)) {
+            rawInput = loader.getResourceAsStream(NATIVE_LIB_ASSET_PATH);
+        }
+        if (rawInput == null) {
+            throw new IOException("Resource not found: " + nativeAsset);
+        }
+        try (InputStream input = rawInput;
              FileOutputStream output = new FileOutputStream(nativeFile)) {
             transfer(input, output);
             output.getFD().sync();
@@ -216,11 +219,15 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
     }
 
     private static File createTempSoFile(int userId) throws IOException {
+        return File.createTempFile("libnpatch-", ".so", ensureCacheDir(userId));
+    }
+
+    private static File ensureCacheDir(int userId) throws IOException {
         File cache = resolveCacheDir(userId);
         if (!cache.isDirectory() && !cache.mkdirs()) {
             throw new IOException("Unable to create cache directory: " + cache);
         }
-        return File.createTempFile("libnpatch-", ".so", cache);
+        return cache;
     }
 
     private static File resolveCacheDir(int userId) throws IOException {

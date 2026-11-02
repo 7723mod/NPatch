@@ -163,10 +163,11 @@ public class NPatch {
 
     private static final String ANDROID_MANIFEST_XML = "AndroidManifest.xml";
     private static final Pattern DEX_NAME_PATTERN = Pattern.compile("^classes(\\d*)\\.dex$");
-    private static final HashSet<String> ARCHES = new HashSet<>(Arrays.asList(
+    private static final List<String> ARCHES = Arrays.asList(
             "arm64-v8a",
             "x86_64"
-    ));
+    );
+    private static final String NATIVE_LIB_ASSET_PATH = "assets/npatch/libnpatch.so";
 
     private final JCommander jCommander;
     private final Logger logger;
@@ -197,8 +198,7 @@ public class NPatch {
         }
         if (sigbypassLevel < Constants.SIGBYPASS_NONE ||
                 sigbypassLevel > Constants.SIGBYPASS_EXTREME) {
-            logger.e("Signature bypass level must be between 0 and 3
-");
+            logger.e("Signature bypass level must be between 0 and 3\n");
             help = true;
         }
         this.logger = logger;
@@ -470,22 +470,42 @@ public class NPatch {
                 }
 
                 logger.i("Adding native lib...");
+                boolean addedAny = false;
                 for (String arch : ARCHES) {
                     String entryName = "assets/npatch/so/" + arch + "/libnpatch.so";
                     try (var is = getClass().getClassLoader().getResourceAsStream(entryName)) {
-                        if (is == null) {
-                            throw new PatchError("Fatal: Could not find " + entryName + " in the patcher resources!");
+                        if (is != null) {
+                            zipMaker.setMethod(ZipMaker.METHOD_STORED);
+                            zipMaker.putNextEntry(entryName);
+                            zipMaker.writeFully(is);
+                            zipMaker.closeEntry();
+                            zipMaker.setMethod(ZipMaker.METHOD_DEFLATED);
+                            addedEntries.add(entryName);
+                            logger.d("added " + entryName);
+                            addedAny = true;
                         }
-                        zipMaker.setMethod(ZipMaker.METHOD_STORED);
-                        zipMaker.putNextEntry(entryName);
-                        zipMaker.writeFully(is);
-                        zipMaker.closeEntry();
-                        zipMaker.setMethod(ZipMaker.METHOD_DEFLATED);
-                        addedEntries.add(entryName);
-                        logger.d("added " + entryName);
                     } catch (Throwable e) {
                         throw new PatchError("Error when adding native lib " + arch, e);
                     }
+                }
+                if (!addedAny) {
+                    try (var is = getClass().getClassLoader().getResourceAsStream(NATIVE_LIB_ASSET_PATH)) {
+                        if (is != null) {
+                            zipMaker.setMethod(ZipMaker.METHOD_STORED);
+                            zipMaker.putNextEntry(NATIVE_LIB_ASSET_PATH);
+                            zipMaker.writeFully(is);
+                            zipMaker.closeEntry();
+                            zipMaker.setMethod(ZipMaker.METHOD_DEFLATED);
+                            addedEntries.add(NATIVE_LIB_ASSET_PATH);
+                            logger.d("added " + NATIVE_LIB_ASSET_PATH);
+                            addedAny = true;
+                        }
+                    } catch (Throwable e) {
+                        throw new PatchError("Error when adding native lib fallback", e);
+                    }
+                }
+                if (!addedAny) {
+                    throw new PatchError("Fatal: Could not find any native lib in the patcher resources!");
                 }
 
                 if (!useManager) {
