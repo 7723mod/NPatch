@@ -32,8 +32,12 @@ androidComponents.onVariants { variant ->
 
     val copyDexTask = tasks.register<Copy>("copyDex$variantCapped") {
         dependsOn("assemble$variantCapped")
+        doFirst {
+            File(copyDestination.asFile, "metaloader.dex").delete()
+            File(copyDestination.asFile, "metaloader.bin").delete()
+        }
         from(dexDirProvider)
-        rename("classes.dex", "metaloader.dex")
+        rename("classes.dex", "metaloader.bin")
         into(copyDestination)
     }
 

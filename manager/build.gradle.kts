@@ -117,6 +117,10 @@ androidComponents {
 
             doFirst {
                 staleLoaderDex.delete()
+                mergedAssetsDir.get().asFile.resolve("npatch/metaloader.dex").delete()
+                mergedAssetsDir.get().asFile.resolve("npatch/libnpatch.so").delete()
+                mergedAssetsDir.get().asFile.resolve("npatch/libnpatch.bin").delete()
+                mergedAssetsDir.get().asFile.resolve("npatch/so").deleteRecursively()
             }
             into(mergedAssetsDir)
 

@@ -77,6 +77,7 @@ androidComponents.onVariants { variant ->
         doFirst {
             File(assetsDir, "so").deleteRecursively()
             File(assetsDir, "libnpatch.so").delete()
+            File(assetsDir, "libnpatch.bin").delete()
         }
         from(
             fileTree(
@@ -84,13 +85,8 @@ androidComponents.onVariants { variant ->
                 "include" to listOf("**/libnpatch.so")
             )
         )
+        rename("libnpatch\\.so", "libnpatch.bin")
         into(File(assetsDir, "so"))
-        doLast {
-            val arm64So = File(assetsDir, "so/arm64-v8a/libnpatch.so")
-            if (arm64So.isFile) {
-                arm64So.copyTo(File(assetsDir, "libnpatch.so"), overwrite = true)
-            }
-        }
     }
 
     tasks.register("copy$variantCapped") {

@@ -472,25 +472,34 @@ public class NPatch {
                 logger.i("Adding native lib...");
                 boolean addedAny = false;
                 for (String arch : ARCHES) {
-                    String entryName = "assets/npatch/so/" + arch + "/libnpatch.so";
-                    try (var is = getClass().getClassLoader().getResourceAsStream(entryName)) {
-                        if (is != null) {
+                    String targetEntryName = "assets/npatch/so/" + arch + "/libnpatch.so";
+                    String binResName = "assets/npatch/so/" + arch + "/libnpatch.bin";
+                    InputStream rawInput = getClass().getClassLoader().getResourceAsStream(binResName);
+                    if (rawInput == null) {
+                        rawInput = getClass().getClassLoader().getResourceAsStream(targetEntryName);
+                    }
+                    if (rawInput != null) {
+                        try (var is = rawInput) {
                             zipMaker.setMethod(ZipMaker.METHOD_STORED);
-                            zipMaker.putNextEntry(entryName);
+                            zipMaker.putNextEntry(targetEntryName);
                             zipMaker.writeFully(is);
                             zipMaker.closeEntry();
                             zipMaker.setMethod(ZipMaker.METHOD_DEFLATED);
-                            addedEntries.add(entryName);
-                            logger.d("added " + entryName);
+                            addedEntries.add(targetEntryName);
+                            logger.d("added " + targetEntryName);
                             addedAny = true;
+                        } catch (Throwable e) {
+                            throw new PatchError("Error when adding native lib " + arch, e);
                         }
-                    } catch (Throwable e) {
-                        throw new PatchError("Error when adding native lib " + arch, e);
                     }
                 }
                 if (!addedAny) {
-                    try (var is = getClass().getClassLoader().getResourceAsStream(NATIVE_LIB_ASSET_PATH)) {
-                        if (is != null) {
+                    InputStream rawInput = getClass().getClassLoader().getResourceAsStream("assets/npatch/libnpatch.bin");
+                    if (rawInput == null) {
+                        rawInput = getClass().getClassLoader().getResourceAsStream(NATIVE_LIB_ASSET_PATH);
+                    }
+                    if (rawInput != null) {
+                        try (var is = rawInput) {
                             zipMaker.setMethod(ZipMaker.METHOD_STORED);
                             zipMaker.putNextEntry(NATIVE_LIB_ASSET_PATH);
                             zipMaker.writeFully(is);
@@ -499,9 +508,9 @@ public class NPatch {
                             addedEntries.add(NATIVE_LIB_ASSET_PATH);
                             logger.d("added " + NATIVE_LIB_ASSET_PATH);
                             addedAny = true;
+                        } catch (Throwable e) {
+                            throw new PatchError("Error when adding native lib fallback", e);
                         }
-                    } catch (Throwable e) {
-                        throw new PatchError("Error when adding native lib fallback", e);
                     }
                 }
                 if (!addedAny) {
@@ -563,10 +572,14 @@ public class NPatch {
 
     private void injectLoader(ZipFile srcZip, ZipMaker zipMaker, Set<String> addedEntries) throws IOException {
         logger.i("Adding metaloader dex...");
-        try (var is = getClass().getClassLoader().getResourceAsStream(Constants.META_LOADER_DEX_ASSET_PATH)) {
-            if (is == null) {
-                throw new PatchError("The metaloader dex is missing from this build");
-            }
+        InputStream rawInput = getClass().getClassLoader().getResourceAsStream(Constants.META_LOADER_DEX_ASSET_PATH);
+        if (rawInput == null) {
+            rawInput = getClass().getClassLoader().getResourceAsStream("assets/npatch/metaloader.dex");
+        }
+        if (rawInput == null) {
+            throw new PatchError("The metaloader dex is missing from this build");
+        }
+        try (var is = rawInput) {
             if (!injectDex) {
                 zipMaker.putNextEntry("classes.dex");
                 zipMaker.writeFully(is);
