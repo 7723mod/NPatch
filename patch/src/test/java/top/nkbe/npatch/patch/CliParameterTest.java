@@ -49,4 +49,21 @@ public class CliParameterTest {
         assertEquals(1, apkPaths.size());
         assertEquals("app.apk", apkPaths.get(0));
     }
+
+    @Test
+    public void testAddPermissionRepeatable() throws Exception {
+        NPatch npatch = new NPatch(new JavaLogger(),
+                "--add-permission", "android.permission.MANAGE_EXTERNAL_STORAGE",
+                "--add-permission", "android.permission.SYSTEM_ALERT_WINDOW",
+                "app.apk");
+        List<String> addPermissions = (List<String>) getFieldValue(npatch, "addPermissions");
+        List<String> apkPaths = (List<String>) getFieldValue(npatch, "apkPaths");
+
+        assertNotNull(addPermissions);
+        assertEquals(2, addPermissions.size());
+        assertEquals("android.permission.MANAGE_EXTERNAL_STORAGE", addPermissions.get(0));
+        assertEquals("android.permission.SYSTEM_ALERT_WINDOW", addPermissions.get(1));
+        assertEquals(1, apkPaths.size());
+        assertEquals("app.apk", apkPaths.get(0));
+    }
 }

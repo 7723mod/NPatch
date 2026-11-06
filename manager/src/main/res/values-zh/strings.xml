@@ -349,4 +349,17 @@
     <string name="settings_keep_alive_summary">在通知栏显示常驻通知以保持管理器后台存活</string>
     <string name="keep_alive_notification_title">NPatch 正在运行</string>
     <string name="keep_alive_notification_text">正在后台为已修补应用提供服务</string>
+    <string name="patch_add_permissions">注入额外权限</string>
+    <string name="patch_add_permissions_desc">向修补后的 APK 清单声明 &lt;uses-permission&gt; 权限。</string>
+    <string name="patch_add_permissions_summary_none">未配置</string>
+    <string name="patch_add_permissions_summary_count">已配置 %d 项权限</string>
+    <string name="patch_add_permissions_chip">%d 项权限</string>
+    <string name="patch_perm_alert_window">悬浮窗权限</string>
+    <string name="patch_perm_alert_window_desc">android.permission.SYSTEM_ALERT_WINDOW</string>
+    <string name="patch_perm_manage_storage">所有文件访问权限</string>
+    <string name="patch_perm_manage_storage_desc">android.permission.MANAGE_EXTERNAL_STORAGE</string>
+    <string name="patch_perm_install_packages">请求安装应用权限</string>
+    <string name="patch_perm_install_packages_desc">android.permission.REQUEST_INSTALL_PACKAGES</string>
+    <string name="patch_custom_permissions">自定义权限</string>
+    <string name="patch_custom_permissions_hint">输入权限全名，多个请用换行或逗号分隔</string>
 </resources>

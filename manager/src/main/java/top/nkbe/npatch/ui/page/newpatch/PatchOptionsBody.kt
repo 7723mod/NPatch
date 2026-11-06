@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,10 +28,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.nkbe.npatch.R
 import top.nkbe.npatch.share.Constants
+import top.nkbe.npatch.ui.component.DialogButtonBar
+import top.nkbe.npatch.ui.component.DialogButtonBarAction
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.component.SelectionColumn
 import top.nkbe.npatch.ui.component.SelectionColumnScope.SelectionItem
@@ -39,6 +43,8 @@ import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.ViewAction
 import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -230,7 +236,6 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
                     viewModel.newPackageName,
                     onValueChange = { viewModel.newPackageName = it },
                 )
-
                 val maxSigBypassLevel = Constants.SIGBYPASS_EXTREME
                 val sigBypassEntries = listOf(
                     DropdownEntry(
@@ -266,6 +271,7 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
 
         // ── 更多選項（折疊收納）──
         var moreOptionsExpanded by rememberSaveable { mutableStateOf(false) }
+        var showAddPermissionsDialog by rememberSaveable { mutableStateOf(false) }
         val chevronRotation by animateFloatAsState(
             targetValue = if (moreOptionsExpanded) 180f else 0f,
             label = "moreOptionsChevron"
@@ -276,6 +282,10 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
             }
             if (viewModel.extractNativeLibs) {
                 add(stringResource(R.string.patch_extract_native_libs) to Icons.Outlined.Unarchive)
+            }
+            val permissionCount = viewModel.getPermissionsToInject().size
+            if (permissionCount > 0) {
+                add(stringResource(R.string.patch_add_permissions_chip, permissionCount) to Icons.Outlined.Security)
             }
             if (viewModel.debuggable) {
                 add(stringResource(R.string.patch_debuggable) to Icons.Outlined.BugReport)
@@ -385,6 +395,17 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
                         viewModel.overrideLabel,
                         onValueChange = { viewModel.overrideLabel = it },
                     )
+                    val injectedCount = viewModel.getPermissionsToInject().size
+                    ArrowPreference(
+                        title = stringResource(R.string.patch_add_permissions),
+                        summary = if (injectedCount == 0) {
+                            stringResource(R.string.patch_add_permissions_summary_none)
+                        } else {
+                            stringResource(R.string.patch_add_permissions_summary_count, injectedCount)
+                        },
+                        startAction = { Icon(Icons.Outlined.Security, null) },
+                        onClick = { showAddPermissionsDialog = true }
+                    )
                     SwitchPreference(
                         title = stringResource(R.string.patch_extract_native_libs),
                         summary = stringResource(R.string.patch_extract_native_libs_desc),
@@ -466,13 +487,140 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
                         title = stringResource(R.string.patch_hide_libs),
                         summary = stringResource(R.string.patch_hide_libs_desc),
                         startAction = { Icon(Icons.Outlined.VisibilityOff, null) },
-                        checked = viewModel.hideLibs && viewModel.sigBypassLevel > Constants.SIGBYPASS_NONE,
+                        checked = viewModel.hideLibs &&
+                            viewModel.sigBypassLevel > Constants.SIGBYPASS_NONE,
                         onCheckedChange = {
-                            viewModel.hideLibs = it && viewModel.sigBypassLevel > Constants.SIGBYPASS_NONE
+                            viewModel.hideLibs =
+                                it &&
+                                    viewModel.sigBypassLevel > Constants.SIGBYPASS_NONE
                         }
                     )
                 }
             }
+        }
+
+        if (showAddPermissionsDialog) {
+            AddPermissionsDialog(
+                show = showAddPermissionsDialog,
+                onDismissRequest = { showAddPermissionsDialog = false },
+                viewModel = viewModel
+            )
+        }
+    }
+}
+
+private data class PresetPermission(
+    val permission: String,
+    val titleRes: Int,
+    val descRes: Int
+)
+
+private val PRESET_PERMISSIONS = listOf(
+    PresetPermission(
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        R.string.patch_perm_alert_window,
+        R.string.patch_perm_alert_window_desc
+    ),
+    PresetPermission(
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        R.string.patch_perm_manage_storage,
+        R.string.patch_perm_manage_storage_desc
+    ),
+    PresetPermission(
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        R.string.patch_perm_install_packages,
+        R.string.patch_perm_install_packages_desc
+    )
+)
+
+@Composable
+private fun AddPermissionsDialog(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    viewModel: NewPatchViewModel
+) {
+    var tempPresets by remember(show) { mutableStateOf(viewModel.presetPermissions) }
+    var tempCustom by remember(show) { mutableStateOf(viewModel.customPermissions) }
+
+    OverlayDialog(
+        title = stringResource(R.string.patch_add_permissions),
+        show = show,
+        onDismissRequest = onDismissRequest,
+        renderInRootScaffold = false
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = stringResource(R.string.patch_add_permissions_desc),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            PRESET_PERMISSIONS.forEach { (perm, titleRes, descRes) ->
+                val isChecked = tempPresets.contains(perm)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            tempPresets = if (isChecked) tempPresets - perm else tempPresets + perm
+                        }
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        state = if (isChecked) ToggleableState.On else ToggleableState.Off,
+                        onClick = null
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(titleRes),
+                            style = MiuixTheme.textStyles.headline2
+                        )
+                        Text(
+                            text = stringResource(descRes),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = stringResource(R.string.patch_custom_permissions),
+                style = MiuixTheme.textStyles.headline2,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+            TextField(
+                value = tempCustom,
+                onValueChange = { tempCustom = it },
+                label = stringResource(R.string.patch_custom_permissions_hint),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onDismissRequest
+                ),
+                positive = DialogButtonBarAction(
+                    text = stringResource(android.R.string.ok),
+                    onClick = {
+                        viewModel.presetPermissions = tempPresets
+                        viewModel.customPermissions = tempCustom
+                        onDismissRequest()
+                    }
+                )
+            )
         }
     }
 }

@@ -59,6 +59,8 @@ class NewPatchViewModel : ViewModel() {
     var hideLibs by mutableStateOf(false)
     var usesCleartextTraffic by mutableStateOf(false)
     var injectDex by mutableStateOf(false)
+    var presetPermissions by mutableStateOf<Set<String>>(emptySet())
+    var customPermissions by mutableStateOf("")
     var hasSubProcesses by mutableStateOf(false)
     var subProcessCount by mutableStateOf(0)
     var subProcesses by mutableStateOf<List<String>>(emptyList())
@@ -145,6 +147,8 @@ class NewPatchViewModel : ViewModel() {
         newPackageName = app.app.packageName
         overrideLabel = ""
         extractNativeLibs = false
+        presetPermissions = emptySet()
+        customPermissions = ""
         try {
             val pair = ManifestParser.parseManifestFile(app.app.sourceDir)
             if (pair != null) {
@@ -164,11 +168,20 @@ class NewPatchViewModel : ViewModel() {
         }
     }
 
+    fun getPermissionsToInject(): List<String> {
+        val custom = customPermissions
+            .split("\n", ",", " ")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        return (presetPermissions + custom).distinct()
+    }
+
     private fun submitPatch() {
         Log.d(TAG, "Submit Patch")
         if (useManager) embeddedModules = emptyList()
         val patchSigBypassLevel = sigBypassLevel.coerceAtMost(Constants.SIGBYPASS_EXTREME)
-        val patchHideLibs = hideLibs && patchSigBypassLevel > Constants.SIGBYPASS_NONE
+        val patchHideLibs =
+            hideLibs && patchSigBypassLevel > Constants.SIGBYPASS_NONE
         val patchVersionCode = overrideVersionCodeValue.toIntOrNull()?.takeIf { it > 0 } ?: 1
         val patchTargetSdk = overrideTargetSdkValue.toIntOrNull()?.takeIf { it > 0 } ?: 28
         sigBypassLevel = patchSigBypassLevel
@@ -201,7 +214,8 @@ class NewPatchViewModel : ViewModel() {
             embeddedModulePackages = embeddedModules.map { it.app.packageName },
             injectDex = injectDex,
             labelOverride = overrideLabel.trim().ifEmpty { null },
-            extractNativeLibs = extractNativeLibs
+            extractNativeLibs = extractNativeLibs,
+            addPermissions = getPermissionsToInject()
         )
         patchState = PatchState.PATCHING
     }

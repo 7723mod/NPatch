@@ -357,4 +357,17 @@
     <string name="settings_keep_alive_summary">Show a persistent notification to keep the manager alive in the background</string>
     <string name="keep_alive_notification_title">NPatch is running</string>
     <string name="keep_alive_notification_text">Providing services for patched apps in background</string>
+    <string name="patch_add_permissions">Inject permissions</string>
+    <string name="patch_add_permissions_desc">Inject &lt;uses-permission&gt; tags into the patched APK manifest.</string>
+    <string name="patch_add_permissions_summary_none">None</string>
+    <string name="patch_add_permissions_summary_count">%d permissions configured</string>
+    <string name="patch_add_permissions_chip">%d permissions</string>
+    <string name="patch_perm_alert_window">Display pop-up window</string>
+    <string name="patch_perm_alert_window_desc">android.permission.SYSTEM_ALERT_WINDOW</string>
+    <string name="patch_perm_manage_storage">All files access</string>
+    <string name="patch_perm_manage_storage_desc">android.permission.MANAGE_EXTERNAL_STORAGE</string>
+    <string name="patch_perm_install_packages">Request install packages</string>
+    <string name="patch_perm_install_packages_desc">android.permission.REQUEST_INSTALL_PACKAGES</string>
+    <string name="patch_custom_permissions">Custom permissions</string>
+    <string name="patch_custom_permissions_hint">Enter full permission names, separated by newlines or commas</string>
 </resources>

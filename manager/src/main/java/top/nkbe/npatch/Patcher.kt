@@ -31,7 +31,8 @@ object Patcher {
         val embeddedModulePackages: List<String>? = null,
         private val injectDex: Boolean = false,
         private val labelOverride: String? = null,
-        private val extractNativeLibs: Boolean = false
+        private val extractNativeLibs: Boolean = false,
+        private val addPermissions: List<String> = emptyList()
     ) {
         internal val inputApks: List<File>
             get() = resolveActualApkPaths().map { File(it).absoluteFile }
@@ -125,6 +126,12 @@ object Patcher {
                 }
                 if (extractNativeLibs) {
                     add("--extract-libs")
+                }
+                addPermissions.forEach { perm ->
+                    if (perm.isNotBlank()) {
+                        add("--add-permission")
+                        add(perm.trim())
+                    }
                 }
                 when (Configs.keyStorePreset) {
                     KeystorePreset.NPATCH -> add("-npa")
