@@ -18,6 +18,13 @@ data class DiscoveredInstaller(
 object ThirdPartyPackageInstaller {
     private const val TAG = "ThirdPartyInstaller"
     private const val MIME_TYPE_APK = "application/vnd.android.package-archive"
+    private val ARCHIVE_EXTENSIONS = setOf("apks", "xapk", "apkm", "zip")
+    private val ARCHIVE_MIME_TYPES = listOf(
+        "application/zip",
+        "application/x-zip-compressed",
+        "application/octet-stream",
+        "*/*",
+    )
 
     fun getDiscoveredInstallers(context: Context): List<DiscoveredInstaller> {
         val pm = context.packageManager
@@ -92,23 +99,34 @@ object ThirdPartyPackageInstaller {
             apkFile,
         )
 
+        val isArchive = apkFile.extension.lowercase() in ARCHIVE_EXTENSIONS
+        val validTarget = targetPackage?.takeIf { isInstallerValid(context, it) }
+        val mimeType = if (isArchive) {
+            resolveArchiveMimeType(context.packageManager, uri, validTarget)
+                ?: run {
+                    Log.w(TAG, "Installer $validTarget does not advertise support for .${apkFile.extension} archives, falling back to internal installer")
+                    return false
+                }
+        } else {
+            MIME_TYPE_APK
+        }
+
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, MIME_TYPE_APK)
+            setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-        val validTarget = targetPackage?.takeIf { isInstallerValid(context, it) }
         if (validTarget != null) {
             intent.setPackage(validTarget)
             context.grantUriPermission(validTarget, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            Log.i(TAG, "Launching targeted third-party installer: $validTarget")
+            Log.i(TAG, "Launching targeted third-party installer: $validTarget (mimeType=$mimeType)")
         } else if (!targetPackage.isNullOrBlank()) {
             Log.w(TAG, "Selected installer $targetPackage is not installed or invalid, falling back to system default")
         }
 
         val resolveList = runCatching {
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            queryActivities(context.packageManager, intent, PackageManager.MATCH_DEFAULT_ONLY)
         }.getOrNull().orEmpty()
         for (resolveInfo in resolveList) {
             val pkg = resolveInfo.activityInfo?.packageName ?: continue
@@ -130,6 +148,43 @@ object ThirdPartyPackageInstaller {
             } else {
                 false
             }
+        }
+    }
+
+    private fun resolveArchiveMimeType(
+        pm: PackageManager,
+        uri: Uri,
+        targetPackage: String?,
+    ): String? {
+        if (targetPackage == null) return ARCHIVE_MIME_TYPES.first()
+        for (candidate in ARCHIVE_MIME_TYPES) {
+            val testIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, candidate)
+                setPackage(targetPackage)
+            }
+            val resolved = runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    pm.resolveActivity(testIntent, PackageManager.ResolveInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.resolveActivity(testIntent, 0)
+                }
+            }.getOrNull()
+            if (resolved != null) return candidate
+        }
+        return null
+    }
+
+    private fun queryActivities(
+        pm: PackageManager,
+        intent: Intent,
+        flags: Int,
+    ): List<android.content.pm.ResolveInfo> {
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, flags)
         }
     }
 }

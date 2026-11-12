@@ -162,6 +162,7 @@ object Patcher {
             }
 
             try {
+                var apksArchive: File? = null
                 if (apkFileList.size == 1) {
                     val patchedApkFile = apkFileList.first()
                     exportFile(
@@ -173,9 +174,20 @@ object Patcher {
                     logger.i("Patched apk is saved to ${root.uri.lastPathSegment}/${patchedApkFile.name}")
                 } else {
                     val archiveName = buildArchiveName(options.newPackageName)
-                    val localArchive = installDir.resolve(archiveName + ".tmp")
-                    localArchive.outputStream().use { output ->
-                        createApksArchive(output, apkFileList)
+                    val localArchive = installDir.resolve(archiveName)
+                    val stagingArchive = installDir.resolve("$archiveName.tmp")
+                    try {
+                        stagingArchive.outputStream().use { output ->
+                            createApksArchive(output, apkFileList)
+                        }
+                        if (!stagingArchive.renameTo(localArchive)) {
+                            stagingArchive.copyTo(localArchive, overwrite = true)
+                            stagingArchive.delete()
+                        }
+                    } catch (error: Throwable) {
+                        stagingArchive.delete()
+                        localArchive.delete()
+                        throw error
                     }
                     exportFile(
                         root = root,
@@ -183,10 +195,10 @@ object Patcher {
                         mimeType = "application/octet-stream",
                         outputName = archiveName,
                     )
-                    localArchive.delete()
+                    apksArchive = localArchive
                     logger.i("Patched archive is saved to ${root.uri.lastPathSegment}/$archiveName")
                 }
-                replaceInstallSet(apkFileList)
+                replaceInstallSet(apkFileList, apksArchive)
             } catch (error: Throwable) {
                 installDir.deleteRecursively()
                 throw error
@@ -262,10 +274,11 @@ object Patcher {
         return destination
     }
 
-    private fun replaceInstallSet(apkFiles: List<File>) {
+    private fun replaceInstallSet(apkFiles: List<File>, apksArchive: File? = null) {
         val previous = lspApp.targetApkFiles.orEmpty().toList()
         val currentDirectory = apkFiles.first().parentFile?.absoluteFile
         lspApp.targetApkFiles = ArrayList(apkFiles)
+        lspApp.targetApksArchive = apksArchive
         previous
             .mapNotNull(File::getParentFile)
             .map(File::getAbsoluteFile)
@@ -276,6 +289,33 @@ object Patcher {
                     directory.deleteRecursively()
                 }
             }
+    }
+
+    internal fun ensureApksArchive(apkFiles: List<File>, packageName: String): File {
+        val existing = lspApp.targetApksArchive
+        if (existing != null && existing.isFile && existing.length() > 0L) {
+            return existing
+        }
+        val installDir = apkFiles.firstOrNull()?.parentFile ?: createInstallSetDirectory()
+        val archiveFile = installDir.resolve(buildArchiveName(packageName))
+        if (!archiveFile.isFile || archiveFile.length() == 0L) {
+            val staging = installDir.resolve("${archiveFile.name}.tmp")
+            try {
+                staging.outputStream().use { output ->
+                    createApksArchive(output, apkFiles)
+                }
+                if (!staging.renameTo(archiveFile)) {
+                    staging.copyTo(archiveFile, overwrite = true)
+                    staging.delete()
+                }
+            } catch (error: Throwable) {
+                staging.delete()
+                archiveFile.delete()
+                throw error
+            }
+        }
+        lspApp.targetApksArchive = archiveFile
+        return archiveFile
     }
 
     private const val STREAM_BUFFER_SIZE = 64 * 1024

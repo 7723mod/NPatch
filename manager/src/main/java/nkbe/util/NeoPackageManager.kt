@@ -298,9 +298,14 @@ object NeoPackageManager {
 
             val outcome = runCatching {
                 if (thirdPartyPkg.isNotBlank() && top.nkbe.npatch.install.ThirdPartyPackageInstaller.isInstallerValid(lspApp, thirdPartyPkg)) {
+                    val handoffFile = if (installSet.entries.size > 1) {
+                        top.nkbe.npatch.Patcher.ensureApksArchive(installFiles, targetPkg)
+                    } else {
+                        installSet.entries.first().file
+                    }
                     val launched = top.nkbe.npatch.install.ThirdPartyPackageInstaller.install(
                         lspApp,
-                        installSet.entries.first().file,
+                        handoffFile,
                         thirdPartyPkg,
                     )
                     if (launched) {
@@ -404,12 +409,13 @@ object NeoPackageManager {
                     // "app.apk.1" is how browsers name a repeated download of the same APK.
                     val srcName = (src.name ?: "selected-$index.apk").replace(DUPLICATE_APK_SUFFIX, ".apk")
                     if (!isSupportedInputName(srcName)) {
-                        throw IOException("Unsupported file type: $srcName (only .apk, .apks, .xapk and .apkm are supported)")
+                        throw IOException("Unsupported file type: $srcName (only .apk, .apks, .xapk, .apkm and .zip are supported)")
                     }
-                    val copiedName = if (isApksArchiveName(srcName)) {
-                        "$index-$srcName"
+                    val safeSrcName = sanitizeVisibleFileName(srcName)
+                    val copiedName = if (isApksArchiveName(srcName) || srcName.lowercase(Locale.ROOT).endsWith(".zip")) {
+                        "$index-$safeSrcName"
                     } else {
-                        sanitizeVisibleFileName(srcName)
+                        safeSrcName
                     }
                     val copiedFile = copyDocumentToTempFile(uri, copiedName)
                     val isArchive = isApksArchive(srcName, copiedFile)
@@ -532,10 +538,10 @@ object NeoPackageManager {
         return lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm")
     }
 
-    /** Only .apk, .apks, .xapk and .apkm are accepted; a name without an extension is left to content sniffing. */
+    /** .apk, .apks, .xapk, .apkm and .zip are accepted; a name without an extension is left to content sniffing. */
     private fun isSupportedInputName(fileName: String): Boolean {
         val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return extension.isEmpty() || extension == "apk" || isApksArchiveName(fileName)
+        return extension.isEmpty() || extension == "apk" || extension == "zip" || isApksArchiveName(fileName)
     }
 
     private fun isApksArchive(fileName: String, file: File? = null): Boolean {
@@ -566,7 +572,9 @@ object NeoPackageManager {
 
         try {
             ZipFile(archiveFile).use { zipFile ->
-                val entries = selectInstallableApkEntries(Collections.list(zipFile.entries()))
+                val allEntries = Collections.list(zipFile.entries())
+                val entries = selectXapkManifestEntries(zipFile, allEntries)
+                    ?: selectInstallableApkEntries(allEntries)
                 if (entries.isEmpty()) {
                     throw IOException("No APK entries found in archive: $archiveName")
                 }
@@ -641,6 +649,43 @@ object NeoPackageManager {
             destination.delete()
             throw error
         }
+    }
+
+    private fun selectXapkManifestEntries(
+        zipFile: ZipFile,
+        entries: List<java.util.zip.ZipEntry>,
+    ): List<java.util.zip.ZipEntry>? {
+        val manifestEntry = entries.firstOrNull { entry ->
+            !entry.isDirectory && normalizeZipPath(entry.name).removePrefix("./") == "manifest.json"
+        } ?: return null
+        if (manifestEntry.size > 1024L * 1024L) return null
+
+        val apkByPath = entries
+            .filter { !it.isDirectory && it.name.lowercase(Locale.ROOT).endsWith(".apk") }
+            .associateBy { normalizeZipPath(it.name).removePrefix("./") }
+        if (apkByPath.isEmpty()) return null
+
+        return runCatching {
+            val jsonText = zipFile.getInputStream(manifestEntry).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val splitApks = org.json.JSONObject(jsonText).optJSONArray("split_apks") ?: return@runCatching null
+            val seenPaths = mutableSetOf<String>()
+            val baseEntries = mutableListOf<java.util.zip.ZipEntry>()
+            val splitEntries = mutableListOf<java.util.zip.ZipEntry>()
+
+            for (i in 0 until splitApks.length()) {
+                val item = splitApks.optJSONObject(i) ?: continue
+                val filePath = normalizeZipPath(item.optString("file", "")).removePrefix("./")
+                if (filePath.isEmpty() || !seenPaths.add(filePath)) continue
+                val matched = apkByPath[filePath] ?: continue
+                val splitId = item.optString("id", "").lowercase(Locale.ROOT)
+                if (splitId == "base" || isBaseApkName(matched.name.substringAfterLast('/'))) {
+                    baseEntries.add(matched)
+                } else {
+                    splitEntries.add(matched)
+                }
+            }
+            (baseEntries + splitEntries).takeIf { it.isNotEmpty() }
+        }.getOrNull()
     }
 
     private fun selectInstallableApkEntries(entries: List<java.util.zip.ZipEntry>): List<java.util.zip.ZipEntry> {

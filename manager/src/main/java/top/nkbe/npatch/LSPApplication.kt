@@ -29,6 +29,7 @@ class LSPApplication : Application() {
     lateinit var tmpApkDir: File
 
     var targetApkFiles: ArrayList<File>? = null
+    var targetApksArchive: File? = null
     val globalScope = CoroutineScope(Dispatchers.Default)
 
 

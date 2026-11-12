@@ -84,12 +84,8 @@ fun NewPatchScreen(
         }
     }
 
-    val apkMimeTypes = arrayOf(
-        "application/vnd.android.package-archive",
-        "application/zip",
-        "application/x-zip-compressed",
-        "application/octet-stream",
-    )
+    // Android SAF does not map .xapk/.apks/.apkm to a standard MIME type, so restrictive filters grey them out.
+    val apkMimeTypes = arrayOf("*/*")
 
     // 從儲存空間選取 APK
     val storageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { apks ->
