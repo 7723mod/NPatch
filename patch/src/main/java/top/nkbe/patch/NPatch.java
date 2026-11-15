@@ -218,6 +218,7 @@ public class NPatch {
             npatch.doCommandLine();
         } catch (PatchError e) {
             e.printStackTrace(System.err);
+            System.exit(1);
         }
     }
 
@@ -558,8 +559,12 @@ public class NPatch {
                 }
             }
         } catch (PatchError e) {
+            //noinspection ResultOfMethodCallIgnored
+            outputFile.delete();
             throw e;
         } catch (Throwable e) {
+            //noinspection ResultOfMethodCallIgnored
+            outputFile.delete();
             throw new PatchError("Error when building apk", e);
         }
 
@@ -567,6 +572,8 @@ public class NPatch {
         try {
             V2V3SchemeSigner.sign(outputFile, signatureKey, true, true);
         } catch (Exception e) {
+            //noinspection ResultOfMethodCallIgnored
+            outputFile.delete();
             throw new PatchError("Failed to sign output apk", e);
         }
 
@@ -746,7 +753,7 @@ public class NPatch {
                     addedEntries.add(entryName);
                 }
             } catch (Exception e) {
-                logger.e(LoadedModule + " does not exist or is not a valid apk file. error:" + e);
+                throw new PatchError(LoadedModule + " does not exist or is not a valid apk file", e);
             }
         }
     }
