@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import top.nkbe.npatch.INPatchShizukuService
 import top.nkbe.npatch.ShizukuService
@@ -391,7 +391,7 @@ object ShizukuApi {
         action: (android.content.IntentSender) -> Unit,
     ): Intent {
         val result = withTimeoutOrNull(30_000L) {
-            suspendCoroutine { continuation ->
+            suspendCancellableCoroutine { continuation ->
                 val adapter = IntentSenderHelper.IIntentSenderAdaptor { intent ->
                     continuation.resume(intent)
                 }

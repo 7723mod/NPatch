@@ -47,12 +47,6 @@ class LSPApplication : Application() {
         super.onCreate()
         ManagerIntegrity.verifyOnStartup(this)
 
-        try {
-        } catch (e: UnsatisfiedLinkError) {
-            e.printStackTrace()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
                 .onFailure { it.printStackTrace() }

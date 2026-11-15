@@ -16,9 +16,9 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.SystemServiceHelper
 import java.io.IOException
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlin.system.exitProcess
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import nkbe.util.IntentSenderHelper
 
@@ -87,7 +87,7 @@ class ShizukuService : INPatchShizukuService.Stub() {
             runCatching {
                 var result: Intent? = null
                 val timeoutResult = withTimeoutOrNull(30_000L) {
-                    suspendCoroutine { cont ->
+                    suspendCancellableCoroutine { cont ->
                         val adapter = IntentSenderHelper.IIntentSenderAdaptor { intent ->
                             result = intent
                             cont.resume(Unit)
@@ -217,7 +217,7 @@ class ShizukuService : INPatchShizukuService.Stub() {
     private suspend fun commit(session: PackageInstaller.Session, packageName: String, userId: Int): Intent {
         var result: Intent? = null
         val timeoutResult = withTimeoutOrNull(30_000L) {
-            suspendCoroutine { cont ->
+            suspendCancellableCoroutine { cont ->
                 val adapter = IntentSenderHelper.IIntentSenderAdaptor { intent ->
                     result = intent
                     cont.resume(Unit)

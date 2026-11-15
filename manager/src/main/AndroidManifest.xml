@@ -93,7 +93,7 @@
 
         <receiver
             android:name=".install.InstallResultReceiver"
-            android:exported="true" />
+            android:exported="false" />
 
         <receiver
             android:name=".manager.BootReceiver"
