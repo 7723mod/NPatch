@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ 的雲端備份與裝置間轉移規則；金鑰庫密碼等敏感設定不隨備份/轉移離開裝置。 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="keystore.bks" />
+        <exclude domain="file" path="keystore.bks.tmp" />
+        <exclude domain="sharedpref" path="settings.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="keystore.bks" />
+        <exclude domain="file" path="keystore.bks.tmp" />
+        <exclude domain="sharedpref" path="settings.xml" />
+    </device-transfer>
+</data-extraction-rules>
