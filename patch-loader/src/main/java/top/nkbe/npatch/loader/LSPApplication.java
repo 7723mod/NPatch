@@ -81,6 +81,7 @@ public class LSPApplication {
     private static boolean crashInterceptorInstalled;
     private static boolean outputLoggingConfigured;
     private static volatile Throwable lastCoreCapturedCrash;
+    private static volatile Context crashToastContext;
 
     private static PatchConfig config;
     private static boolean loadedApkUsesOriginCache;
@@ -265,6 +266,7 @@ public class LSPApplication {
             XLog.e(TAG, "Error when creating context");
             return;
         }
+        crashToastContext = context;
         String installedApkPath = context.getPackageCodePath();
         logInfo("Initialize service client");
         IFrameworkService service = null;
@@ -382,7 +384,7 @@ public class LSPApplication {
         logInfo("NPatch bootstrap completed");
     }
 
-    private static void installCrashInterceptor(Context context) {
+    private static void installCrashInterceptor() {
         if (crashInterceptorInstalled) {
             return;
         }
@@ -395,10 +397,14 @@ public class LSPApplication {
                     XLog.e(TAG, "Uncaught exception in " + thread.getName(), throwable);
                 }
                 lastCoreCapturedCrash = null;
+                // Installed before any context exists; onLoad() publishes one later.
+                Context context = crashToastContext;
                 if (context != null) {
+                    Context appContext = context.getApplicationContext();
+                    Context toastContext = appContext != null ? appContext : context;
                     new Handler(Looper.getMainLooper()).post(() ->
                             Toast.makeText(
-                                    context.getApplicationContext(),
+                                    toastContext,
                                     "Crash log saved to Media directory",
                                     Toast.LENGTH_LONG
                             ).show()
@@ -413,7 +419,7 @@ public class LSPApplication {
         });
     }
 
-    private static synchronized void configureOutputLogging(Context context) {
+    private static synchronized void configureOutputLogging() {
         if (outputLoggingConfigured || config == null || !config.outputLog) {
             return;
         }
@@ -426,7 +432,7 @@ public class LSPApplication {
             }
             XposedLogPrinter.log(priority, tag, message, throwable);
         });
-        installCrashInterceptor(context);
+        installCrashInterceptor();
     }
 
     private static Context createLoadedApkWithContext() {
@@ -461,7 +467,7 @@ public class LSPApplication {
             // Keep the effective bypass level out of the editable config.json copy.
             config.lspConfig.sigBypassLevel = resolveSigBypassLevel(appInfo, config.sigBypassLevel);
             XLog.init(config.newPackage, ActivityThread.currentProcessName(), config.outputLog);
-            configureOutputLogging(null);
+            configureOutputLogging();
             logInfo("Loaded patch config for " + config.newPackage + ", useManager=" + config.useManager + ", outputLog=" + config.outputLog);
             Log.i(TAG, "Use manager: " + config.useManager);
             Log.i(TAG, "Signature bypass level: " + config.lspConfig.sigBypassLevel);
@@ -867,12 +873,12 @@ public class LSPApplication {
                 File profile = new File(profileDir, splitName == null ? "primary.prof" : splitName + ".split.prof");
 
                 try {
-                    // ������� 0 �ֹ���Ψ�x��ֱ�����^
+                    // 如果已是 0 字節且唯讀，直接跳過
                     if (profile.exists() && profile.length() == 0 && !profile.canWrite()) continue;
-                    // �Ԅӌ��Ѵ��ڵęn��������ջ����n
+                    // 自動將已存在的檔案內容清空或建立新檔
                     try (var ignored = new FileOutputStream(profile)) {
                     }
-                    // �O���n��ֻ�x
+                    // 設定檔案只讀
                     Os.chmod(profile.getAbsolutePath(), 00444);
 
                 } catch (Throwable e) {
