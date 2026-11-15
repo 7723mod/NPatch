@@ -1,8 +1,11 @@
 package top.nkbe.npatch.manager
 
+import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.util.Log
+import nkbe.util.ModuleMetadataReader
 import io.github.libxposed.service.HookedProcess
 import io.github.libxposed.service.IHotReloadCallback
 import io.github.libxposed.service.IXposedScopeCallback
@@ -17,6 +20,10 @@ class XposedServiceBinder(
     private val packageName: String,
     private val allowedUid: Int? = null,
 ) : IXposedService.Stub() {
+
+    private companion object {
+        const val TAG = "XposedServiceBinder"
+    }
 
     private val remoteStore by lazy { NPatchRemoteStore.get(lspApp, packageName) }
 
@@ -58,15 +65,34 @@ class XposedServiceBinder(
             callback.onScopeRequestApproved(emptyList())
             return
         }
+        // No user is asked here, so only grant what the module's own manifest declares. Anything
+        // else has to be enabled by the user in the manager UI.
+        val declared = declaredScope()
+        val approved = requested.filter { it in declared }
+        if (approved.size != requested.size) {
+            Log.w(TAG, "$packageName requested undeclared scope: ${requested - approved.toSet()}")
+        }
+        if (approved.isEmpty()) {
+            callback.onScopeRequestFailed("Requested packages are not in the module's declared scope")
+            return
+        }
         runBlocking {
-            requested.forEach { appPkg ->
+            approved.forEach { appPkg ->
                 ConfigManager.activateModule(
                     appPkg,
                     top.nkbe.npatch.database.entity.LoadedModule(packageName, ""),
                 )
             }
-            callback.onScopeRequestApproved(requested)
+            callback.onScopeRequestApproved(approved)
         }
+    }
+
+    private fun declaredScope(): Set<String> {
+        return runCatching {
+            val pm = lspApp.packageManager
+            val info = pm.getPackageInfo(packageName, PackageManager.GET_META_DATA)
+            ModuleMetadataReader.read(info, pm)?.scopes.orEmpty().toSet()
+        }.getOrDefault(emptySet())
     }
 
     override fun removeScope(packages: List<String>) {
