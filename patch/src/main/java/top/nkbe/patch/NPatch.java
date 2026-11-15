@@ -174,6 +174,7 @@ public class NPatch {
 
     private final JCommander jCommander;
     private final Logger logger;
+    private boolean usageError = false;
 
     public NPatch(Logger logger, String... args) {
         jCommander = JCommander.newBuilder().addObject(this).build();
@@ -182,27 +183,33 @@ public class NPatch {
         } catch (ParameterException e) {
             logger.e(e.getMessage() + "\n");
             help = true;
+            usageError = true;
         }
         if (apkPaths == null || apkPaths.isEmpty()) {
             logger.e("No apk specified\n");
             help = true;
+            usageError = true;
         }
         if (!modules.isEmpty() && useManager) {
             logger.e("Should not use --embed and --manager at the same time\n");
             help = true;
+            usageError = true;
         }
         if (keystoreArgs != null && (useNpatchKeystore || useFpaKeystore)) {
             logger.e("Cannot use -k with -npa or -fpa\n");
             help = true;
+            usageError = true;
         }
         if (useNpatchKeystore && useFpaKeystore) {
             logger.e("Cannot use -npa and -fpa at the same time\n");
             help = true;
+            usageError = true;
         }
         if (sigbypassLevel < Constants.SIGBYPASS_NONE ||
                 sigbypassLevel > Constants.SIGBYPASS_EXTREME) {
             logger.e("Signature bypass level must be between 0 and 3\n");
             help = true;
+            usageError = true;
         }
         this.logger = logger;
         logger.verbose = verbose;
@@ -212,6 +219,9 @@ public class NPatch {
         NPatch npatch = new NPatch(new JavaLogger(), args);
         if (npatch.help) {
             npatch.jCommander.usage();
+            if (npatch.usageError) {
+                System.exit(1);
+            }
             return;
         }
         try {
