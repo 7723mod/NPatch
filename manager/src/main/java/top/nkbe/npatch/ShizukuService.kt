@@ -52,6 +52,7 @@ class ShizukuService : INPatchShizukuService.Stub() {
                     "Invalid APK session name"
                 }
 
+                savedVerifierSettings = VERIFIER_SETTINGS.associateWith(::readGlobalSetting)
                 runCatching {
                     Runtime.getRuntime().exec(
                         arrayOf("sh", "-c", "settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
@@ -75,10 +76,37 @@ class ShizukuService : INPatchShizukuService.Stub() {
                     }
                     commit(session, packageName, userId)
                 }
+            }.also {
+                restoreVerifierSettings()
             }.fold(
                 onSuccess = { it.toResultBundle() },
                 onFailure = { failureBundle(it) },
             )
+        }
+    }
+
+    // The verifier is only switched off for the duration of one install.
+    @Volatile private var savedVerifierSettings: Map<String, String?>? = null
+
+    private fun readGlobalSetting(key: String): String? = runCatching {
+        val process = Runtime.getRuntime().exec(arrayOf("settings", "get", "global", key))
+        val value = process.inputStream.bufferedReader().use { it.readText() }.trim()
+        process.waitFor()
+        value.takeIf { it.isNotEmpty() && it != "null" }
+    }.getOrNull()
+
+    private fun restoreVerifierSettings() {
+        val saved = savedVerifierSettings ?: return
+        savedVerifierSettings = null
+        saved.forEach { (key, value) ->
+            runCatching {
+                val command = if (value == null) {
+                    arrayOf("settings", "delete", "global", key)
+                } else {
+                    arrayOf("settings", "put", "global", key, value)
+                }
+                Runtime.getRuntime().exec(command).waitFor()
+            }
         }
     }
 
@@ -255,6 +283,7 @@ class ShizukuService : INPatchShizukuService.Stub() {
     companion object {
         private const val COPY_BUFFER_SIZE = 4096 * 4096
         private const val LOGCAT_WINDOW_MS = 10 * 60 * 1000L
+        private val VERIFIER_SETTINGS = listOf("verifier_verify_adb_installs", "package_verifier_enable")
         const val KEY_STATUS = "status"
         const val KEY_MESSAGE = "message"
 
