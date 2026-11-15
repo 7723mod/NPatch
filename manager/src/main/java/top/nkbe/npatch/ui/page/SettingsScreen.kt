@@ -81,6 +81,7 @@ import top.nkbe.npatch.network.NetworkDns
 import top.nkbe.npatch.ui.activity.MainActivity
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.config.DEFAULT_CUSTOM_COLOR
+import top.nkbe.npatch.config.DEFAULT_PALETTE_STYLE
 import top.nkbe.npatch.config.DEFAULT_CARD_BACKGROUND_ALPHA_PERCENT
 import top.nkbe.npatch.ui.util.BackgroundImageStorage
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
@@ -509,6 +510,9 @@ fun AppearanceSettings() {
             useFloatingGlassBottomBar = false,
             useFloatingGlassBottomBarBlur = supportsFloatingGlassBottomBarBlur,
             cardBackgroundAlphaPercent = DEFAULT_CARD_BACKGROUND_ALPHA_PERCENT,
+            paletteStyle = DEFAULT_PALETTE_STYLE,
+            useColorSpec2025 = true,
+            useProgressiveBlur = false,
         )
     )
     val bgImageUri = themeState.backgroundImageUri
@@ -517,6 +521,9 @@ fun AppearanceSettings() {
     val useFloatingGlassBottomBar = themeState.useFloatingGlassBottomBar
     val useFloatingGlassBottomBarBlur = themeState.useFloatingGlassBottomBarBlur
     val cardBackgroundAlphaPercent = themeState.cardBackgroundAlphaPercent
+    val paletteStyle = themeState.paletteStyle
+    val useColorSpec2025 = themeState.useColorSpec2025
+    val useProgressiveBlur = themeState.useProgressiveBlur
     var cardBackgroundAlphaSlider by remember(cardBackgroundAlphaPercent) {
         mutableFloatStateOf(cardBackgroundAlphaPercent.toFloat())
     }
@@ -576,6 +583,51 @@ fun AppearanceSettings() {
         },
         onCheckedChange = { isChecked ->
             scope.launch { context.dataStore.edit { it[ThemeConfig.USE_MONET] = isChecked } }
+        }
+    )
+
+    val paletteStyleOptions = remember {
+        listOf(
+            "TonalSpot", "Neutral", "Vibrant", "Expressive",
+            "Rainbow", "FruitSalad", "Monochrome", "Fidelity", "Content",
+        )
+    }
+    val paletteStyleIndex = paletteStyleOptions.indexOf(paletteStyle).let { if (it < 0) 0 else it }
+    OverlayDropdownPreference(
+        title = stringResource(R.string.settings_palette_style),
+        items = paletteStyleOptions,
+        selectedIndex = paletteStyleIndex,
+        startAction = {
+            SettingsStartIcon(Icons.Outlined.Palette)
+        },
+        onSelectedIndexChange = { index ->
+            scope.launch {
+                context.dataStore.edit { it[ThemeConfig.PALETTE_STYLE] = paletteStyleOptions[index] }
+            }
+        }
+    )
+
+    SwitchPreference(
+        title = stringResource(R.string.settings_color_spec_2025),
+        summary = stringResource(R.string.settings_color_spec_2025_summary),
+        checked = useColorSpec2025,
+        startAction = {
+            SettingsStartIcon(Icons.Outlined.Palette)
+        },
+        onCheckedChange = { isChecked ->
+            scope.launch { context.dataStore.edit { it[ThemeConfig.USE_COLOR_SPEC_2025] = isChecked } }
+        }
+    )
+
+    SwitchPreference(
+        title = stringResource(R.string.settings_progressive_blur),
+        summary = stringResource(R.string.settings_progressive_blur_summary),
+        checked = useProgressiveBlur,
+        startAction = {
+            SettingsStartIcon(Icons.Outlined.BlurCircular)
+        },
+        onCheckedChange = { isChecked ->
+            scope.launch { context.dataStore.edit { it[ThemeConfig.USE_PROGRESSIVE_BLUR] = isChecked } }
         }
     )
 

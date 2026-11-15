@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.union
 import top.yukonga.miuix.kmp.basic.FabPosition
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 @Composable
@@ -30,7 +31,7 @@ fun NPatchScaffold(
 ) {
     MiuixScaffold(
         modifier = modifier,
-        topBar = topBar,
+        topBar = { TopBarVeil(MiuixTheme.colorScheme.surface) { topBar() } },
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,

@@ -179,6 +179,11 @@
     <string name="settings_theme_mode_dark_summary">瞳孔放大！始终使用适合夜间捕鼠的深色界面</string>
     <string name="settings_monet_dynamic_color">Monet 魔法</string>
     <string name="settings_monet_dynamic_color_summary">毛色随喵喵壁纸而变 (Android 12+)</string>
+    <string name="settings_palette_style">调色盘花纹</string>
+    <string name="settings_color_spec_2025">2025 鲜艳花色规范</string>
+    <string name="settings_color_spec_2025_summary">使用 Material Design 2025 更亮眼的花色规范，比 2021 的毛色更鲜艳喵</string>
+    <string name="settings_progressive_blur">顶栏渐进式猫毛模糊</string>
+    <string name="settings_progressive_blur_summary">真实模糊顶栏后方的爬架而非单调底色，像猫咪毛茸茸的尾巴边缘慢慢散开一样。需要爪机支持 Runtime Shader 魔法喵。</string>
     <string name="settings_floating_glass_bottom_bar">小鱼干悬浮分页底栏</string>
     <string name="settings_floating_glass_bottom_bar_summary">在主界面把底栏浮起来，像踩在肉垫上一样\nAndroid 13 以下的旧爬架效果不完整喵呜...</string>
     <string name="settings_floating_glass_bottom_bar_blur">液态玻璃猫尾底栏</string>

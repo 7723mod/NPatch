@@ -248,6 +248,11 @@
     <string name="settings_theme_mode_dark_summary">始終使用深色介面</string>
     <string name="settings_monet_dynamic_color">Monet 動態取色</string>
     <string name="settings_monet_dynamic_color_summary">跟隨系統桌布顏色 (Android 12+)</string>
+    <string name="settings_palette_style">調色盤風格</string>
+    <string name="settings_color_spec_2025">2025 鮮豔色彩規範</string>
+    <string name="settings_color_spec_2025_summary">使用 Material Design 2025 較高對比度的色彩規範，而非 2021 規範</string>
+    <string name="settings_progressive_blur">頂欄漸進式模糊</string>
+    <string name="settings_progressive_blur_summary">真實模糊頂欄後方內容而非純色半透明底色，從頂欄邊緣的模糊平滑過渡至下方的清晰畫面。需要裝置支援執行階段著色器 (Runtime Shader)。</string>
     <string name="settings_floating_glass_bottom_bar">懸浮分頁底欄</string>
     <string name="settings_floating_glass_bottom_bar_summary">在主畫面使用懸浮分頁底欄\nAndroid 13 以下效果不完整</string>
     <string name="settings_floating_glass_bottom_bar_blur">液態玻璃底欄</string>

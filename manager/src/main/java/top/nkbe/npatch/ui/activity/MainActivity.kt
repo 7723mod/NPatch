@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.nkbe.npatch.LSPApplication
 import top.nkbe.npatch.config.Configs
 import top.nkbe.npatch.config.ThemeConfig
@@ -47,9 +49,12 @@ import top.nkbe.npatch.ui.page.SelectAppsScreen
 import top.nkbe.npatch.ui.page.WelcomeScreen
 import top.nkbe.npatch.config.DEFAULT_CARD_BACKGROUND_ALPHA_PERCENT
 import top.nkbe.npatch.config.DEFAULT_CUSTOM_COLOR
+import top.nkbe.npatch.config.DEFAULT_PALETTE_STYLE
 import top.nkbe.npatch.ui.theme.LSPTheme
+import top.nkbe.npatch.ui.util.LocalAppBackgroundBackdrop
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
 import top.nkbe.npatch.ui.util.LocalCardBackgroundAlpha
+import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
 import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBar
 import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBarBlur
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
@@ -110,6 +115,9 @@ class MainActivity : ComponentActivity() {
                     useFloatingGlassBottomBar = false,
                     useFloatingGlassBottomBarBlur = supportsFloatingGlassBottomBarBlur,
                     cardBackgroundAlphaPercent = DEFAULT_CARD_BACKGROUND_ALPHA_PERCENT,
+                    paletteStyle = DEFAULT_PALETTE_STYLE,
+                    useColorSpec2025 = true,
+                    useProgressiveBlur = false,
                 )
             )
             val isDark = when (themeState.themeMode) {
@@ -138,8 +146,13 @@ class MainActivity : ComponentActivity() {
             LSPTheme(
                 isDarkTheme = isDark,
                 useMonet = themeState.useMonet,
-                customColor = themeState.customColor
+                customColor = themeState.customColor,
+                paletteStyle = themeState.paletteStyle,
+                useColorSpec2025 = themeState.useColorSpec2025
             ) {
+                // Recorded so bars elsewhere can blur what is really drawn here instead of a flat
+                // theme-colored fallback -- see LocalAppBackgroundBackdrop's own doc comment.
+                val appBackgroundBackdrop = rememberLayerBackdrop()
                 CompositionLocalProvider(
                     LocalBackgroundImagePath provides themeState.backgroundImageUri,
                     LocalCardBackgroundAlpha provides (themeState.cardBackgroundAlphaPercent / 100f),
@@ -147,29 +160,33 @@ class MainActivity : ComponentActivity() {
                     LocalFloatingGlassBottomBarBlur provides (
                         themeState.useFloatingGlassBottomBarBlur && supportsFloatingGlassBottomBarBlur
                     ),
+                    LocalAppBackgroundBackdrop provides appBackgroundBackdrop,
+                    LocalEnableProgressiveBlur provides themeState.useProgressiveBlur,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        Crossfade(targetState = themeState.backgroundImageUri, label = "global_background") { path ->
-                            if (path.isNotEmpty()) {
-                                AsyncImage(
-                                    model = path,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .blur(20.dp)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.35f))
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MiuixTheme.colorScheme.background)
-                                )
+                        Box(modifier = Modifier.fillMaxSize().layerBackdrop(appBackgroundBackdrop)) {
+                            Crossfade(targetState = themeState.backgroundImageUri, label = "global_background") { path ->
+                                if (path.isNotEmpty()) {
+                                    AsyncImage(
+                                        model = path,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .blur(20.dp)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.35f))
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MiuixTheme.colorScheme.background)
+                                    )
+                                }
                             }
                         }
 

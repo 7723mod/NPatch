@@ -110,4 +110,9 @@
     <string name="settings_keep_alive_summary">在通知列顯示常駐通知以保持管理器背景存活</string>
     <string name="keep_alive_notification_title">NPatch 正在運行</string>
     <string name="keep_alive_notification_text">正在後台為已修補應用提供服務</string>
+    <string name="settings_palette_style">調色盤風格</string>
+    <string name="settings_color_spec_2025">2025 鮮豔色彩規範</string>
+    <string name="settings_color_spec_2025_summary">使用 Material Design 2025 較高對比度的色彩規範，而非 2021 規範</string>
+    <string name="settings_progressive_blur">頂欄漸進式模糊</string>
+    <string name="settings_progressive_blur_summary">真實模糊頂欄後方內容而非純色半透明底色，從頂欄邊緣的模糊平滑過渡至下方的清晰畫面。需要裝置支援執行階段著色器 (Runtime Shader)。</string>
 </resources>

@@ -38,10 +38,13 @@ import top.nkbe.npatch.R
 import top.nkbe.npatch.share.LSPConfig
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
+import top.nkbe.npatch.ui.util.BlurredBar
+import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.backgroundAwareHazeStyle
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.nkbe.npatch.ui.viewmodel.manage.AppManageViewModel
 import top.nkbe.npatch.ui.viewmodel.manage.ModuleManageViewModel
 import dev.chrisbanes.haze.hazeSource
@@ -51,6 +54,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -68,6 +72,11 @@ fun HomeScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val hazeState = rememberHazeState()
     val hazeStyle = backgroundAwareHazeStyle()
+    // Opt-in (Settings > Appearance): the Miuix-native progressive edge blur that samples the real
+    // app background, instead of the Haze-based flat tint NPatchTopAppBar otherwise uses. Nothing
+    // extra is recorded when the setting is off, so existing screens are unaffected by default.
+    val useProgressiveBlur = LocalEnableProgressiveBlur.current
+    val progressiveBlurBackdrop = if (useProgressiveBlur) rememberBlurBackdrop(enableBlur = true) else null
     var isIntentLaunched by rememberSaveable { mutableStateOf(false) }
     val activity = LocalContext.current as Activity
     val intent = activity.intent
@@ -89,18 +98,32 @@ fun HomeScreen(
 
     NPatchScaffold(
         topBar = {
-            NPatchTopAppBar(
-                title = stringResource(R.string.app_name),
-                scrollBehavior = scrollBehavior,
-                hazeState = hazeState,
-                hazeStyle = hazeStyle,
-            )
+            val bar: @Composable () -> Unit = {
+                NPatchTopAppBar(
+                    title = stringResource(R.string.app_name),
+                    scrollBehavior = scrollBehavior,
+                    hazeState = hazeState,
+                    hazeStyle = hazeStyle,
+                )
+            }
+            if (progressiveBlurBackdrop != null) {
+                BlurredBar(backdrop = progressiveBlurBackdrop, scrollBehavior = scrollBehavior) { bar() }
+            } else {
+                bar()
+            }
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .hazeSource(state = hazeState)
+                .then(
+                    if (progressiveBlurBackdrop != null) {
+                        Modifier.layerBackdrop(progressiveBlurBackdrop)
+                    } else {
+                        Modifier
+                    }
+                )
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),

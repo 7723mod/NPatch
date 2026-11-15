@@ -9,6 +9,7 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val BG_SURFACE_ALPHA = 0.6f
@@ -21,11 +22,23 @@ val LocalSnackbarHost = compositionLocalOf<SnackbarHostState> {
 
 val LocalBackgroundImagePath = compositionLocalOf { "" }
 
+/**
+ * Captures the app background (custom image + scrim, or the plain theme background) exactly as
+ * drawn at the activity root, behind the navigation host. A page's own [top.yukonga.miuix.kmp.blur.layerBackdrop]
+ * only records that page's own content, never a sibling drawn earlier in z-order, so anything that
+ * blurs "what's behind it" (a bar's progressive edge blur) must combine this backdrop underneath
+ * its own to actually sample the real background instead of a flat theme-colored fallback.
+ */
+val LocalAppBackgroundBackdrop = compositionLocalOf<Backdrop?> { null }
+
 val LocalCardBackgroundAlpha = compositionLocalOf { BG_SURFACE_ALPHA }
 
 val LocalFloatingGlassBottomBar = compositionLocalOf { false }
 
 val LocalFloatingGlassBottomBarBlur = compositionLocalOf { true }
+
+/** Opt-in: a bar's edge blur samples the real page/background content instead of a flat tint. */
+val LocalEnableProgressiveBlur = compositionLocalOf { false }
 
 val LocalFloatingBottomBarPadding = compositionLocalOf { 0.dp }
 
