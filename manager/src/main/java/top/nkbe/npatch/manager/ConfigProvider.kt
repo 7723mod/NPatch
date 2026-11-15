@@ -5,6 +5,8 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Binder
+import android.os.Process
 import android.util.Log
 import kotlinx.coroutines.runBlocking
 import top.nkbe.npatch.config.ConfigManager
@@ -27,6 +29,16 @@ class ConfigProvider : ContentProvider() {
     ): Cursor? {
         val targetPackage = uri.getQueryParameter("package")
         if (targetPackage.isNullOrEmpty()) return null
+
+        // Patched apps only ever ask about themselves; refuse to reveal another package's scope.
+        val callingUid = Binder.getCallingUid()
+        if (callingUid != Process.myUid()) {
+            val owned = context?.packageManager?.getPackagesForUid(callingUid).orEmpty()
+            if (targetPackage !in owned) {
+                Log.w(TAG, "Rejected scope query for $targetPackage from uid=$callingUid")
+                return null
+            }
+        }
 
         val modulesList = runBlocking {
             try {

@@ -47,7 +47,8 @@ class ModuleService : Service() {
     private inner class ScopedApplicationService(private val packageName: String) :
         IFrameworkService.Stub() {
 
-        private val clientPackages = ConcurrentHashMap<Int, String>()
+        // pid -> (uid, package); the uid guards against a recycled pid inheriting a registration.
+        private val clientPackages = ConcurrentHashMap<Int, Pair<Int, String>>()
 
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
             if (code == REGISTER_CLIENT_PACKAGE) {
@@ -56,7 +57,7 @@ class ModuleService : Service() {
                 val uid = Binder.getCallingUid()
                 val ownedPackages = packageManager.getPackagesForUid(uid).orEmpty()
                 if (requested != null && requested in ownedPackages) {
-                    clientPackages[Binder.getCallingPid()] = requested
+                    clientPackages[Binder.getCallingPid()] = uid to requested
                     reply?.writeNoException()
                     return true
                 }
@@ -66,8 +67,12 @@ class ModuleService : Service() {
         }
 
         private fun targetPackageName(): String? {
-            clientPackages[Binder.getCallingPid()]?.let { return it }
             val uid = Binder.getCallingUid()
+            val pid = Binder.getCallingPid()
+            clientPackages[pid]?.let { (registeredUid, pkg) ->
+                if (registeredUid == uid) return pkg
+                clientPackages.remove(pid)
+            }
             val ownedPackages = packageManager.getPackagesForUid(uid).orEmpty()
             if (packageName in ownedPackages) return packageName
             if (ownedPackages.size > 1) {
