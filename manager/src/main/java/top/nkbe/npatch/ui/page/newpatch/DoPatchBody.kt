@@ -72,7 +72,11 @@ private const val TAG = "NewPatchPage"
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun DoPatchBody(modifier: Modifier, navigator: Navigator) {
+fun DoPatchBody(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    navigator: Navigator
+) {
     val viewModel = viewModel<NewPatchViewModel>()
     val snackbarHost = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
@@ -87,7 +91,12 @@ fun DoPatchBody(modifier: Modifier, navigator: Navigator) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp)
+            .padding(
+                top = contentPadding.calculateTopPadding() + 12.dp,
+                bottom = contentPadding.calculateBottomPadding() + 24.dp,
+                start = 12.dp,
+                end = 12.dp
+            )
     ) {
         // ── 狀態指示 ──
         AnimatedVisibility(

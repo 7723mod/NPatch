@@ -1,6 +1,3 @@
-// Ported from SukiSU-Ultra's ui/component/TopBarVeil.kt (Miuix shell path only; its progressive
-// blur variant pulls in a Backdrop the top bar doesn't have here, so this pass keeps the plain
-// scrim and leaves that for later if the blurred variant is wanted too).
 package top.nkbe.npatch.ui.component
 
 import androidx.compose.foundation.background
@@ -11,24 +8,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
+import top.nkbe.npatch.ui.util.LocalCardBackgroundAlpha
+import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
+import top.nkbe.npatch.ui.util.OpaqueBarTintAlpha
+import top.nkbe.npatch.ui.util.rememberProgressiveBarBlurModifier
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
+import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
 
 /**
  * The backdrop treatment behind a transparent top bar.
  *
- * A custom background image is drawn once at the activity root, well behind the top bar's own
- * composition; the bar cannot cheaply re-sample it pixel-for-pixel, so this instead keeps the
- * bar's title/icons readable with a soft top-to-bottom scrim while the image stays visible
- * underneath. A no-op when no custom background is active -- the bar already has its own
- * themed/opaque backing from Miuix then.
+ * With [LocalEnableProgressiveBlur] on, the bar draws a progressive blur band that is strongest
+ * at the screen edge when [blurBackdrop] is supplied. The Miuix shell top bar already draws the
+ * band inside [top.nkbe.npatch.ui.util.BlurredBar], so passing null leaves the box transparent.
+ *
+ * Otherwise this is a soft scrim while a custom background is active. It keeps the bar and its
+ * icons readable without hiding the background image.
  */
 @Composable
 fun TopBarVeil(
     color: Color,
+    blurBackdrop: Backdrop? = null,
     content: @Composable () -> Unit,
 ) {
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
-    val modifier = if (hasCustomBackground) {
-        Modifier
+    val progressiveBlur = LocalEnableProgressiveBlur.current && isRuntimeShaderSupported()
+    val modifier = when {
+        progressiveBlur && blurBackdrop != null -> rememberProgressiveBarBlurModifier(
+            backdrop = blurBackdrop,
+            gradient = ProgressiveBlur.Top,
+            tint = color,
+            tintAlpha = if (hasCustomBackground) {
+                LocalCardBackgroundAlpha.current
+            } else {
+                OpaqueBarTintAlpha
+            },
+        )
+
+        progressiveBlur -> Modifier
+
+        hasCustomBackground -> Modifier
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
@@ -37,8 +57,8 @@ fun TopBarVeil(
                     1f to color.copy(alpha = 0f),
                 )
             )
-    } else {
-        Modifier
+
+        else -> Modifier
     }
     Box(modifier = modifier) {
         content()

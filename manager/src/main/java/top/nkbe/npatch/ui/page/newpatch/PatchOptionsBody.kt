@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,13 +48,21 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
-fun ConfiguringTopBar(scrollBehavior: ScrollBehavior, onBackClick: () -> Unit) {
+fun ConfiguringTopBar(
+    scrollBehavior: ScrollBehavior,
+    backdrop: LayerBackdrop? = null,
+    onBackClick: () -> Unit
+) {
     NPatchTopAppBar(
         title = stringResource(R.string.screen_new_patch),
         scrollBehavior = scrollBehavior,
+        backdrop = backdrop,
         navigationIcon = {
             IconButton(onClick = onBackClick) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
@@ -114,18 +123,29 @@ fun sigBypassLvDesc(level: Int): String {
 }
 
 @Composable
-fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
+fun PatchOptionsBody(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onAddEmbed: () -> Unit
+) {
     val viewModel = viewModel<NewPatchViewModel>()
     val cardShape = RoundedCornerShape(24.dp)
     val itemShape = RoundedCornerShape(16.dp)
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 84.dp)
+            .scrollEndHaptic()
+            .overScrollVertical(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 84.dp
+        ),
+        overscrollEffect = null,
     ) {
-        SmallTitle(text = stringResource(R.string.patch_mode))
+        item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SmallTitle(text = stringResource(R.string.patch_mode))
 
         // ── 應用資訊 ──
         Card(
@@ -505,6 +525,8 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
                 onDismissRequest = { showAddPermissionsDialog = false },
                 viewModel = viewModel
             )
+        }
+            }
         }
     }
 }

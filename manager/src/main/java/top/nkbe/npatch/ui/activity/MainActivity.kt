@@ -51,6 +51,7 @@ import top.nkbe.npatch.config.DEFAULT_CARD_BACKGROUND_ALPHA_PERCENT
 import top.nkbe.npatch.config.DEFAULT_CUSTOM_COLOR
 import top.nkbe.npatch.config.DEFAULT_PALETTE_STYLE
 import top.nkbe.npatch.ui.theme.LSPTheme
+import top.nkbe.npatch.ui.util.BackgroundNavTransition
 import top.nkbe.npatch.ui.util.LocalAppBackgroundBackdrop
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
 import top.nkbe.npatch.ui.util.LocalCardBackgroundAlpha
@@ -58,6 +59,8 @@ import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
 import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBar
 import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBarBlur
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
+import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
 import android.content.Intent
 import android.net.Uri
 import android.os.Process
@@ -74,6 +77,7 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import nkbe.util.NeoPackageManager
 import nkbe.util.ShizukuApi
 import top.nkbe.npatch.R
@@ -150,8 +154,12 @@ class MainActivity : ComponentActivity() {
                 paletteStyle = themeState.paletteStyle,
                 useColorSpec2025 = themeState.useColorSpec2025
             ) {
-                // Recorded so bars elsewhere can blur what is really drawn here instead of a flat
-                // theme-colored fallback -- see LocalAppBackgroundBackdrop's own doc comment.
+                // Over a custom background, bars need the wallpaper capture underneath their page
+                // capture; without one, the page layer is already opaque so capturing the app
+                // background is skipped.
+                val progressiveBlurActive = themeState.useProgressiveBlur && isRuntimeShaderSupported()
+                val captureAppBackground = themeState.backgroundImageUri.isNotEmpty() &&
+                    (supportsFloatingGlassBottomBarBlur || progressiveBlurActive || isRenderEffectSupported())
                 val appBackgroundBackdrop = rememberLayerBackdrop()
                 CompositionLocalProvider(
                     LocalBackgroundImagePath provides themeState.backgroundImageUri,
@@ -160,11 +168,15 @@ class MainActivity : ComponentActivity() {
                     LocalFloatingGlassBottomBarBlur provides (
                         themeState.useFloatingGlassBottomBarBlur && supportsFloatingGlassBottomBarBlur
                     ),
-                    LocalAppBackgroundBackdrop provides appBackgroundBackdrop,
+                    LocalAppBackgroundBackdrop provides appBackgroundBackdrop.takeIf { captureAppBackground },
                     LocalEnableProgressiveBlur provides themeState.useProgressiveBlur,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.fillMaxSize().layerBackdrop(appBackgroundBackdrop)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(if (captureAppBackground) Modifier.layerBackdrop(appBackgroundBackdrop) else Modifier)
+                        ) {
                             Crossfade(targetState = themeState.backgroundImageUri, label = "global_background") { path ->
                                 if (path.isNotEmpty()) {
                                     AsyncImage(
@@ -231,6 +243,7 @@ class MainActivity : ComponentActivity() {
                             NavSwipeDirection.LeftToRight
                         }
 
+                        val backgroundActive = themeState.backgroundImageUri.isNotEmpty()
                         CompositionLocalProvider(
                             LocalSnackbarHost provides snackbarHostState,
                             LocalNavigator provides navigator
@@ -238,10 +251,17 @@ class MainActivity : ComponentActivity() {
                             NavDisplay(
                                 backStack = backStack,
                                 onBack = { navigator.pop() },
+                                transition = if (backgroundActive) {
+                                    BackgroundNavTransition
+                                } else {
+                                    NavTransitions.MiuixDefault
+                                },
                                 effects = NavDisplayEffects(
                                     enableCornerClip = true,
                                     cornerClipRadius = rememberNavSystemCornerRadius(),
-                                    dimAmount = 0.5f,
+                                    // The dim scrim sits under the top destination even when idle; an
+                                    // opaque page hid it, but a transparent one would stay darkened.
+                                    dimAmount = if (backgroundActive) 0f else 0.5f,
                                 ),
                             ) {
                                 entry<Route.Main> {

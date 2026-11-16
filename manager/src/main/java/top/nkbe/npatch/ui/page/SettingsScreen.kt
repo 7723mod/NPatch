@@ -99,9 +99,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
-import top.nkbe.npatch.ui.util.backgroundAwareHazeStyle
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -121,8 +120,7 @@ private const val TAG = "SettingsScreen"
 @Composable
 fun SettingsScreen() {
     val scrollBehavior = MiuixScrollBehavior()
-    val hazeState = rememberHazeState()
-    val hazeStyle = backgroundAwareHazeStyle()
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
     val floatingBottomBarPadding = LocalFloatingBottomBarPadding.current
     val bottomContentPadding = 24.dp + floatingBottomBarPadding
     NPatchScaffold(
@@ -130,22 +128,25 @@ fun SettingsScreen() {
             NPatchTopAppBar(
                 title = stringResource(R.string.screen_settings),
                 scrollBehavior = scrollBehavior,
-                hazeState = hazeState,
-                hazeStyle = hazeStyle,
+                backdrop = backdrop,
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .hazeSource(state = hazeState)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-        ) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        top = innerPadding.calculateTopPadding() + 12.dp,
+                        bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
+                        start = 12.dp,
+                        end = 12.dp,
+                    ),
+            ) {
             SmallTitle(text = stringResource(R.string.settings_appearance_theme))
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -193,6 +194,7 @@ fun SettingsScreen() {
             Spacer(Modifier.height(bottomContentPadding))
         }
     }
+}
 }
 
 @Composable

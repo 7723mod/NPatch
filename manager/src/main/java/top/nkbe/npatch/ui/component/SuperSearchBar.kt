@@ -53,15 +53,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,10 +76,6 @@ import androidx.compose.ui.zIndex
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.blurEffect
-import dev.chrisbanes.haze.hazeEffect
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
@@ -88,8 +84,9 @@ import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.nkbe.npatch.ui.util.BG_SURFACE_ALPHA
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
+import top.nkbe.npatch.ui.util.LocalCardBackgroundAlpha
+import top.nkbe.npatch.ui.util.backgroundAwareColor
 
 // Search Status Class
 @Stable
@@ -123,32 +120,28 @@ class SearchStatus(val label: String) {
     fun TopAppBarAnim(
         modifier: Modifier = Modifier,
         visible: Boolean = shouldCollapsed(),
-        blurVisible: Boolean = true,
-        hazeState: HazeState? = null,
-        hazeStyle: HazeBlurStyle? = null,
+        backgroundColor: Color = Color.Transparent,
         content: @Composable () -> Unit
     ) {
         val topAppBarAlpha by animateFloatAsState(
             if (visible) 1f else 0f,
             animationSpec = tween(if (visible) 300 else 0, easing = FastOutSlowInEasing),
         )
-        val hazeModifier = if (blurVisible && hazeState != null && hazeStyle != null) {
-            Modifier.hazeEffect(hazeState) {
-                blurEffect {
-                    style = hazeStyle
-                    blurRadius = 30.dp
-                    noiseFactor = 0f
-                }
+        val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
+        val bg = if (hasCustomBackground) Color.Transparent else backgroundColor
+        Box(modifier = modifier) {
+            if (bg != Color.Transparent) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(bg)
+                )
             }
-        } else {
-            Modifier
-        }
-        Box(
-            modifier = modifier
-                .alpha(topAppBarAlpha)
-                .then(hazeModifier)
-        ) {
-            content()
+            Box(
+                modifier = Modifier.graphicsLayer { alpha = topAppBarAlpha }
+            ) {
+                content()
+            }
         }
     }
 
@@ -156,58 +149,37 @@ class SearchStatus(val label: String) {
     enum class ResultStatus { DEFAULT, EMPTY, LOAD, SHOW }
 }
 
-// Search Box Composable
+/**
+ * Search bar placeholder placed inside TopAppBar's [bottomContent] so it participates
+ * in [top.nkbe.npatch.ui.util.BlurredBar] and scroll collapse behavior.
+ */
 @Composable
-fun SearchStatus.SearchBox(
-    collapseBar: @Composable (SearchStatus, Dp, PaddingValues) -> Unit = { searchStatus, topPadding, innerPadding ->
-        SearchBarFake(
-            label = searchStatus.label,
-            searchBarTopPadding = topPadding,
-            innerPadding = innerPadding,
-            onClick = { searchStatus.current = SearchStatus.Status.EXPANDING }
-        )
-    },
+fun SearchStatus.TopBarSearchPlaceholder(
     searchBarTopPadding: Dp = 12.dp,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    hazeState: HazeState,
-    hazeStyle: HazeBlurStyle,
-    content: @Composable (MutableState<Dp>) -> Unit
+    modifier: Modifier = Modifier,
 ) {
-    val searchStatus = this
     val density = LocalDensity.current
-
-    animateFloatAsState(if (searchStatus.shouldCollapsed()) 1f else 0f)
-
-    val offsetY = remember { mutableIntStateOf(0) }
-    val boxHeight = remember { mutableStateOf(0.dp) }
-
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .zIndex(10f)
-            .alpha(if (searchStatus.isCollapsed()) 1f else 0f)
-            .offset(y = contentPadding.calculateTopPadding())
-            .onGloballyPositioned {
-                it.positionInWindow().y.apply {
-                    offsetY.intValue = (this@apply * 0.9).toInt()
-                    with(density) {
-                        searchStatus.offsetY = this@apply.toDp()
-                        boxHeight.value = it.size.height.toDp()
+        modifier = modifier
+            .graphicsLayer { alpha = if (isCollapsed()) 1f else 0f }
+            .onGloballyPositioned { coordinates ->
+                with(density) {
+                    val newOffsetY = coordinates.positionInWindow().y.toDp()
+                    if (offsetY != newOffsetY) {
+                        offsetY = newOffsetY
                     }
                 }
             }
-            .hazeEffect(hazeState) {
-                blurEffect {
-                    style = hazeStyle
-                    blurRadius = 30.dp
-                    noiseFactor = 0f
-                }
-            }
     ) {
-        collapseBar(searchStatus, searchBarTopPadding, contentPadding)
-    }
-    Box {
-        content(boxHeight)
+        SearchBarFake(
+            label = label,
+            searchBarTopPadding = searchBarTopPadding,
+            onClick = if (isCollapsed()) {
+                { current = SearchStatus.Status.EXPANDING }
+            } else {
+                null
+            }
+        )
     }
 }
 
@@ -220,11 +192,14 @@ fun SearchStatus.SearchPager(
     },
     belowExpandBar: @Composable () -> Unit = {},
     searchBarTopPadding: Dp = 12.dp,
+    onHeaderHeightChange: (Dp) -> Unit = {},
     result: LazyListScope.() -> Unit = {}
 ) {
     val searchStatus = this
+    val density = LocalDensity.current
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val hasBackgroundImage = LocalBackgroundImagePath.current.isNotEmpty()
+    val cardAlpha = LocalCardBackgroundAlpha.current
     val topPadding by animateDpAsState(
         targetValue = if (searchStatus.shouldExpand()) {
             systemBarsPadding + 5.dp
@@ -235,10 +210,6 @@ fun SearchStatus.SearchPager(
     ) {
         searchStatus.onAnimationComplete()
     }
-    val surfaceAlpha by animateFloatAsState(
-        if (searchStatus.shouldExpand()) if (hasBackgroundImage) BG_SURFACE_ALPHA else 1f else 0f,
-        animationSpec = tween(200, easing = FastOutSlowInEasing)
-    )
 
     Column(
         modifier = Modifier
@@ -248,10 +219,15 @@ fun SearchStatus.SearchPager(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .onSizeChanged { size ->
+                    if (!searchStatus.isCollapsed()) {
+                        with(density) { onHeaderHeightChange(size.height.toDp()) }
+                    }
+                }
                 .then(
                     if (!searchStatus.isCollapsed()) {
                         if (hasBackgroundImage) {
-                            Modifier.background(colorScheme.surface.copy(alpha = BG_SURFACE_ALPHA))
+                            Modifier.background(colorScheme.surface.copy(alpha = cardAlpha))
                         } else {
                             Modifier.background(colorScheme.surface)
                         }
@@ -346,15 +322,13 @@ fun SearchBar(
     searchBarTopPadding: Dp = 12.dp,
 ) {
     val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val imeBottomPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val clearLabel = stringResource(top.nkbe.npatch.R.string.accessibility_clear)
 
     InputField(
         query = searchStatus.searchText,
         onQueryChange = { searchStatus.searchText = it },
         label = "",
+        color = backgroundAwareColor(colorScheme.surfaceContainerHigh),
         leadingIcon = {
             Icon(
                 imageVector = MiuixIcons.Basic.Search,
@@ -401,10 +375,9 @@ fun SearchBar(
             searchStatus.current = if (it) SearchStatus.Status.EXPANDED else SearchStatus.Status.COLLAPSED
         }
     )
-    LaunchedEffect(Unit) {
-        if (!expanded && searchStatus.shouldExpand()) {
+    LaunchedEffect(searchStatus.current) {
+        if (searchStatus.isAnimatingExpand()) {
             focusRequester.requestFocus()
-            expanded = true
         }
     }
 }
@@ -446,6 +419,7 @@ fun SearchBarFake(
             query = "",
             onQueryChange = { },
             label = label,
+            color = backgroundAwareColor(colorScheme.surfaceContainerHigh),
             leadingIcon = {
                 Icon(
                     imageVector = MiuixIcons.Basic.Search,

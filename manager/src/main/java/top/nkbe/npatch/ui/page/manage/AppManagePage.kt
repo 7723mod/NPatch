@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlinx.coroutines.launch
 import top.nkbe.npatch.R
 import top.nkbe.npatch.BuildConfig
@@ -83,7 +83,7 @@ fun AppManageBody(
     searchQuery: String = "",
     contentPadding: PaddingValues = PaddingValues(0.dp),
     scrollBehavior: ScrollBehavior,
-    hazeState: HazeState
+    backdrop: LayerBackdrop? = null
 ) {
     val viewModel = viewModel<AppManageViewModel>()
     val context = LocalContext.current
@@ -179,16 +179,16 @@ fun AppManageBody(
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize()
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .hazeSource(state = hazeState),
-            contentPadding = contentPadding,
-            overscrollEffect = null
-        ) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .scrollEndHaptic()
+                    .overScrollVertical(),
+                contentPadding = contentPadding,
+                overscrollEffect = null
+            ) {
             if (filteredList.isEmpty()) {
                 item {
                     Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -301,6 +301,7 @@ fun AppManageBody(
             }
         }
     }
+}
 }
 
 @Composable

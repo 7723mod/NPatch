@@ -38,17 +38,12 @@ import top.nkbe.npatch.R
 import top.nkbe.npatch.share.LSPConfig
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
-import top.nkbe.npatch.ui.util.BlurredBar
-import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
-import top.nkbe.npatch.ui.util.backgroundAwareHazeStyle
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.nkbe.npatch.ui.viewmodel.manage.AppManageViewModel
 import top.nkbe.npatch.ui.viewmodel.manage.ModuleManageViewModel
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -70,13 +65,7 @@ fun HomeScreen(
     onManageShortcut: (Int) -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val hazeState = rememberHazeState()
-    val hazeStyle = backgroundAwareHazeStyle()
-    // Opt-in (Settings > Appearance): the Miuix-native progressive edge blur that samples the real
-    // app background, instead of the Haze-based flat tint NPatchTopAppBar otherwise uses. Nothing
-    // extra is recorded when the setting is off, so existing screens are unaffected by default.
-    val useProgressiveBlur = LocalEnableProgressiveBlur.current
-    val progressiveBlurBackdrop = if (useProgressiveBlur) rememberBlurBackdrop(enableBlur = true) else null
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
     var isIntentLaunched by rememberSaveable { mutableStateOf(false) }
     val activity = LocalContext.current as Activity
     val intent = activity.intent
@@ -98,41 +87,26 @@ fun HomeScreen(
 
     NPatchScaffold(
         topBar = {
-            val bar: @Composable () -> Unit = {
-                NPatchTopAppBar(
-                    title = stringResource(R.string.app_name),
-                    scrollBehavior = scrollBehavior,
-                    hazeState = hazeState,
-                    hazeStyle = hazeStyle,
-                )
-            }
-            if (progressiveBlurBackdrop != null) {
-                BlurredBar(backdrop = progressiveBlurBackdrop, scrollBehavior = scrollBehavior) { bar() }
-            } else {
-                bar()
-            }
+            NPatchTopAppBar(
+                title = stringResource(R.string.app_name),
+                scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
+            )
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = hazeState)
-                .then(
-                    if (progressiveBlurBackdrop != null) {
-                        Modifier.layerBackdrop(progressiveBlurBackdrop)
-                    } else {
-                        Modifier
-                    }
-                )
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 12.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp + LocalFloatingBottomBarPadding.current
-            ),
-            overscrollEffect = null
-        ) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 12.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp + LocalFloatingBottomBarPadding.current
+                ),
+                overscrollEffect = null
+            ) {
             item {
                 StatusCard(onManageShortcut)
             }
@@ -146,6 +120,7 @@ fun HomeScreen(
             }
         }
     }
+}
 }
 
 private val listener: (Int, Int) -> Unit = { _, grantResult ->

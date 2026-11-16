@@ -53,14 +53,13 @@ import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.backgroundAwareColor
-import top.nkbe.npatch.ui.util.backgroundAwareHazeStyle
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -82,11 +81,8 @@ private data class AboutLink(
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
-    val hazeState = rememberHazeState()
-    val hazeStyle = backgroundAwareHazeStyle()
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
     NPatchScaffold(
-        // 二級頁面用實心底色，不透出自訂背景圖
-        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             NPatchTopAppBar(
                 title = stringResource(R.string.home_about),
@@ -100,27 +96,26 @@ fun AboutScreen(onBack: () -> Unit) {
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                hazeState = hazeState,
-                hazeStyle = hazeStyle,
+                backdrop = backdrop,
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = hazeState)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                top = innerPadding.calculateTopPadding() + 12.dp,
-                end = 12.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            overscrollEffect = null
-        ) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = innerPadding.calculateTopPadding() + 12.dp,
+                    end = 12.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                overscrollEffect = null
+            ) {
             item {
                 ModuleIntroCard(onWebsiteClick = { context.openUri(ABOUT_WEBSITE_URL) })
             }
@@ -148,6 +143,7 @@ fun AboutScreen(onBack: () -> Unit) {
             }
         }
     }
+}
 }
 
 @Composable

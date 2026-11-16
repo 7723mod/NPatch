@@ -34,6 +34,8 @@ import top.nkbe.npatch.ui.page.newpatch.PatchOptionsBody
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.PatchState
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.ViewAction
@@ -59,6 +61,7 @@ fun NewPatchScreen(
     val viewModel = viewModel<NewPatchViewModel>()
     val snackbarHost = LocalSnackbarHost.current
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
     val context = LocalContext.current
     val activityScope = (context as ComponentActivity).lifecycleScope
     val scope = rememberCoroutineScope()
@@ -196,10 +199,12 @@ fun NewPatchScreen(
 
     // 主體 UI 結構
     NPatchScaffold(
-        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             when (viewModel.patchState) {
-                PatchState.CONFIGURING -> ConfiguringTopBar(scrollBehavior) {
+                PatchState.CONFIGURING -> ConfiguringTopBar(
+                    scrollBehavior = scrollBehavior,
+                    backdrop = backdrop
+                ) {
                     scope.launch { NeoPackageManager.cleanTmpApkDir() }
                     viewModel.reset()
                     navigator.pop()
@@ -207,8 +212,16 @@ fun NewPatchScreen(
                 // 只有当包名匹配，且动作是 添加 或 替换 时才认为是安装成功
                 PatchState.PATCHING,
                 PatchState.FINISHED,
-                PatchState.ERROR -> NPatchTopAppBar(title = viewModel.patchApp.app.packageName, scrollBehavior = scrollBehavior)
-                else -> NPatchTopAppBar(title = "", scrollBehavior = scrollBehavior)
+                PatchState.ERROR -> NPatchTopAppBar(
+                    title = viewModel.patchApp.app.packageName,
+                    scrollBehavior = scrollBehavior,
+                    backdrop = backdrop
+                )
+                else -> NPatchTopAppBar(
+                    title = "",
+                    scrollBehavior = scrollBehavior,
+                    backdrop = backdrop
+                )
             }
         },
         floatingActionButton = {
@@ -217,18 +230,27 @@ fun NewPatchScreen(
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                .fillMaxSize()
+        ) {
             when {
                 viewModel.patchState == PatchState.CONFIGURING -> {
                     PatchOptionsBody(
                         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = innerPadding,
                         onAddEmbed = {
                             showSelectModuleDialog.value = true
                         }
                     )
                 }
                 viewModel.patchState in listOf(PatchState.PATCHING, PatchState.FINISHED, PatchState.ERROR) -> {
-                    DoPatchBody(modifier = Modifier, navigator = navigator)
+                    DoPatchBody(
+                        modifier = Modifier,
+                        contentPadding = innerPadding,
+                        navigator = navigator
+                    )
                 }
                 else -> {
                     Box(

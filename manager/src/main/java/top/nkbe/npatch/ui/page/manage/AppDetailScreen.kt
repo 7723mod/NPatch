@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -205,10 +205,9 @@ fun AppDetailScreen(
     }
 
     val scrollBehavior = MiuixScrollBehavior()
-    val hazeState = rememberHazeState()
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
 
     NPatchScaffold(
-        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             NPatchTopAppBar(
                 title = stringResource(R.string.manage_app_detail),
@@ -221,6 +220,7 @@ fun AppDetailScreen(
                     }
                 },
                 scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
             )
         },
     ) { innerPadding ->
@@ -258,18 +258,23 @@ fun AppDetailScreen(
 
         val colorScheme = MiuixTheme.colorScheme
 
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .hazeSource(state = hazeState)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-        ) {
-            Spacer(Modifier.height(4.dp))
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 8.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                    start = 12.dp,
+                    end = 12.dp,
+                ),
+                overscrollEffect = null,
+            ) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth()) {
 
             // 頂部卡片：圖示、名稱、套件名與狀態標籤
             Card(
@@ -569,8 +574,9 @@ fun AppDetailScreen(
                     },
                 )
             }
-
-            Spacer(Modifier.height(24.dp))
+                    }
+                }
+            }
         }
     }
 }

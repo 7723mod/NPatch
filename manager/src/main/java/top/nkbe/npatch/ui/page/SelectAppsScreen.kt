@@ -17,8 +17,8 @@ import androidx.compose.material.icons.outlined.Done
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,35 +32,36 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import kotlinx.parcelize.Parcelize
 import nkbe.util.NeoPackageManager
 import nkbe.util.NeoPackageManager.AppInfo
 import top.nkbe.npatch.R
 import top.nkbe.npatch.ui.component.AppItem
 import top.nkbe.npatch.ui.component.SearchBar
-import top.nkbe.npatch.ui.component.SearchBarFake
-import top.nkbe.npatch.ui.component.SearchBox
 import top.nkbe.npatch.ui.component.SearchPager
 import top.nkbe.npatch.ui.component.SearchStatus
+import top.nkbe.npatch.ui.component.TopBarSearchPlaceholder
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchPullToRefresh
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
-import top.nkbe.npatch.ui.util.backgroundAwareHazeStyle
+import top.nkbe.npatch.ui.util.BlurredBar
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.nkbe.npatch.ui.viewmodel.SelectAppsViewModel
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.Checkbox
-import dev.chrisbanes.haze.rememberHazeState
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -90,13 +91,13 @@ fun SelectAppsScreen(
 
     val title = if (multiSelect) stringResource(R.string.screen_select_modules) else stringResource(R.string.screen_select_apps)
     val searchStatus = remember(multiSelect, title) { SearchStatus(title) }
-    val hazeState = rememberHazeState()
-    val hazeStyle = backgroundAwareHazeStyle()
+    val backdrop = rememberBlurBackdrop(enableBlur = true)
 
     val scrollBehavior = MiuixScrollBehavior()
     val dynamicTopPadding by remember {
         derivedStateOf { 12.dp * (1f - scrollBehavior.state.collapsedFraction) }
     }
+    var expandedHeaderHeight by remember { mutableStateOf(0.dp) }
 
     LaunchedEffect(multiSelect, initialSelected) {
         viewModel.multiSelected.clear()
@@ -113,30 +114,39 @@ fun SelectAppsScreen(
     }
 
     NPatchScaffold(
-        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            searchStatus.TopAppBarAnim {
-                NPatchTopAppBar(
-                    title = title,
-                    scrollBehavior = scrollBehavior,
-                    hazeState = hazeState,
-                    hazeStyle = hazeStyle,
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { navigator.pop() }
-                        ) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            Icon(
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onSurface
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                blurActive = if (searchStatus.isCollapsed()) null else false,
+            ) {
+                searchStatus.TopAppBarAnim {
+                    NPatchTopAppBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = {
+                            IconButton(
+                                onClick = { navigator.pop() }
+                            ) {
+                                val layoutDirection = LocalLayoutDirection.current
+                                Icon(
+                                    modifier = Modifier.graphicsLayer {
+                                        if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                                    },
+                                    imageVector = MiuixIcons.Back,
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurface
+                                )
+                            }
+                        },
+                        bottomContent = {
+                            searchStatus.TopBarSearchPlaceholder(
+                                searchBarTopPadding = dynamicTopPadding,
+                                modifier = Modifier.padding(bottom = 6.dp),
                             )
-                        }
-                    }
-                )
+                        },
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -147,41 +157,34 @@ fun SelectAppsScreen(
         popupHost = {
             searchStatus.SearchPager(
                 searchBarTopPadding = dynamicTopPadding,
+                onHeaderHeightChange = { expandedHeaderHeight = it },
                 expandBar = { status, padding ->
                     SearchBar(status, padding)
                 }
             )
+            MiuixPopupHost()
         }
     ) { innerPadding ->
-        searchStatus.SearchBox(
-            searchBarTopPadding = dynamicTopPadding,
-            contentPadding = innerPadding,
-            hazeState = hazeState,
-            hazeStyle = hazeStyle,
-            collapseBar = { status, topPadding, innerPad ->
-                SearchBarFake(
-                    label = status.label,
-                    searchBarTopPadding = topPadding,
-                    innerPadding = innerPad,
-                    onClick = { status.current = SearchStatus.Status.EXPANDING }
-                )
-            }
-        ) { boxHeight ->
-            val contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + boxHeight.value,
-                bottom = innerPadding.calculateBottomPadding()
-            )
-            SelectAppsList(
-                multiSelect = multiSelect,
-                viewModel = viewModel,
-                contentPadding = contentPadding,
-                hazeState = hazeState,
-                onRefresh = { viewModel.filterAppList(true, filter) },
-                onSingleSelect = {
-                    navigator.setResultAndBack(SelectAppsResult.SingleApp(it))
-                }
-            )
+        val listTopPadding = if (searchStatus.shouldExpand() && expandedHeaderHeight > 0.dp) {
+            expandedHeaderHeight + 8.dp
+        } else {
+            innerPadding.calculateTopPadding() + 8.dp
         }
+        val contentPadding = PaddingValues(
+            top = listTopPadding,
+            bottom = innerPadding.calculateBottomPadding()
+        )
+        SelectAppsList(
+            multiSelect = multiSelect,
+            viewModel = viewModel,
+            contentPadding = contentPadding,
+            scrollBehavior = scrollBehavior,
+            backdrop = backdrop,
+            onRefresh = { viewModel.filterAppList(true, filter) },
+            onSingleSelect = {
+                navigator.setResultAndBack(SelectAppsResult.SingleApp(it))
+            }
+        )
     }
 }
 
@@ -209,7 +212,8 @@ private fun SelectAppsList(
     multiSelect: Boolean,
     viewModel: SelectAppsViewModel,
     contentPadding: PaddingValues,
-    hazeState: HazeState,
+    scrollBehavior: ScrollBehavior,
+    backdrop: LayerBackdrop?,
     onRefresh: () -> Unit,
     onSingleSelect: (AppInfo) -> Unit
 ) {
@@ -221,15 +225,18 @@ private fun SelectAppsList(
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize()
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .hazeSource(state = hazeState),
-            contentPadding = contentPadding,
-            overscrollEffect = null
+        androidx.compose.foundation.layout.Box(
+            modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = contentPadding,
+                overscrollEffect = null
+            ) {
             items(
                 items = viewModel.filteredList,
                 key = { it.app.packageName }
@@ -289,4 +296,5 @@ private fun SelectAppsList(
             }
         }
     }
+}
 }

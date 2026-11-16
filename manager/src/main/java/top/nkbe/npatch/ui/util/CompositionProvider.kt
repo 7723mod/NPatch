@@ -10,6 +10,7 @@ import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val BG_SURFACE_ALPHA = 0.6f
@@ -30,6 +31,11 @@ val LocalBackgroundImagePath = compositionLocalOf { "" }
  * its own to actually sample the real background instead of a flat theme-colored fallback.
  */
 val LocalAppBackgroundBackdrop = compositionLocalOf<Backdrop?> { null }
+
+/**
+ * Page-level capture supplied by [top.nkbe.npatch.ui.component.NPatchScaffold] for top bars to sample.
+ */
+val LocalPageBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 
 val LocalCardBackgroundAlpha = compositionLocalOf { BG_SURFACE_ALPHA }
 
