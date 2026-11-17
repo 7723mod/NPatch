@@ -250,9 +250,9 @@
     <string name="settings_monet_dynamic_color_summary">跟随系统壁纸颜色 (Android 12+)</string>
     <string name="settings_palette_style">调色板风格</string>
     <string name="settings_color_spec_2025">2025 鲜艳色彩规范</string>
-    <string name="settings_color_spec_2025_summary">使用 Material Design 2025 更高对比度的色彩规范，而非 2021 规范</string>
-    <string name="settings_progressive_blur">顶栏渐进式模糊</string>
-    <string name="settings_progressive_blur_summary">真实模糊顶栏后方内容而非纯色半透明底色，从顶栏边缘的模糊平滑过渡至下方的清晰画面。需要设备支持运行时着色器 (Runtime Shader)。</string>
+    <string name="settings_color_spec_2025_summary">Material Design 2025 : 较高对比度的色彩规范</string>
+    <string name="settings_progressive_blur">渐进式模糊顶栏</string>
+    <string name="settings_progressive_blur_summary">让顶栏边缘的模糊平滑过渡至下方的清晰画面。需要设备支持运行。</string>
     <string name="settings_floating_glass_bottom_bar">悬浮分页底栏</string>
     <string name="settings_floating_glass_bottom_bar_summary">在主界面使用悬浮分页底栏\nAndroid 13 以下效果不完整</string>
     <string name="settings_floating_glass_bottom_bar_blur">液态玻璃底栏</string>
@@ -367,4 +367,5 @@
     <string name="patch_perm_install_packages_desc">android.permission.REQUEST_INSTALL_PACKAGES</string>
     <string name="patch_custom_permissions">自定义权限</string>
     <string name="patch_custom_permissions_hint">输入权限全名，多个请用换行或逗号分隔</string>
+    <string name="enable_install_activity_title">启用安装活动</string>
 </resources>

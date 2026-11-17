@@ -180,10 +180,10 @@
     <string name="settings_monet_dynamic_color">Monet 魔法</string>
     <string name="settings_monet_dynamic_color_summary">毛色随喵喵壁纸而变 (Android 12+)</string>
     <string name="settings_palette_style">调色盘花纹</string>
-    <string name="settings_color_spec_2025">2025 鲜艳花色规范</string>
-    <string name="settings_color_spec_2025_summary">使用 Material Design 2025 更亮眼的花色规范，比 2021 的毛色更鲜艳喵</string>
-    <string name="settings_progressive_blur">顶栏渐进式猫毛模糊</string>
-    <string name="settings_progressive_blur_summary">真实模糊顶栏后方的爬架而非单调底色，像猫咪毛茸茸的尾巴边缘慢慢散开一样。需要爪机支持 Runtime Shader 魔法喵。</string>
+    <string name="settings_color_spec_2025">2025 亮晶晶色彩规范</string>
+    <string name="settings_color_spec_2025_summary">Material Design 2025：对比度更高、更闪亮亮的配色规范喵~</string>
+    <string name="settings_progressive_blur">渐进式柔焦顶栏</string>
+    <string name="settings_progressive_blur_summary">让顶栏边缘像猫毛一样柔柔地融进下面的清晰画面里喵（需要猫爬架硬件支持哦）~</string>
     <string name="settings_floating_glass_bottom_bar">小鱼干悬浮分页底栏</string>
     <string name="settings_floating_glass_bottom_bar_summary">在主界面把底栏浮起来，像踩在肉垫上一样\nAndroid 13 以下的旧爬架效果不完整喵呜...</string>
     <string name="settings_floating_glass_bottom_bar_blur">液态玻璃猫尾底栏</string>
@@ -219,8 +219,7 @@
     <string name="module_repo_published_time">初见于 %s</string>
     <string name="module_repo_updated_time">变强于 %s</string>
     <plurals name="module_repo_upgradable">
-        <item quantity="one">%d 个挂件想升级喵</item>
-        <item quantity="other">%d 个挂件想升级喵</item>
+        <item quantity="other">%d 个挂件有新小鱼干</item>
     </plurals>
     <string name="sort_upgradable_first">想进化的喵站前面</string>
     <string name="list_empty">这里连根猫毛都没有</string>
@@ -244,7 +243,6 @@
     <string name="module_release_no_more">就这么多了喵</string>
     <string name="repo_load_failed">宝库打不开了喵呜：%s</string>
     <plurals name="module_release_assets_download_count">
-        <item quantity="one">被叼走 %d 次</item>
         <item quantity="other">被叼走 %d 次</item>
     </plurals>
     <string name="download_asset">叼走它</string>
@@ -262,4 +260,116 @@
     <string name="settings_keep_alive_summary">在通知栏常驻一条消息，防止被系统把管家猫抓走喵</string>
     <string name="keep_alive_notification_title">NPatch 正在运行喵</string>
     <string name="keep_alive_notification_text">正在暗中为已修补应用保驾护航喵</string>
+    <string name="about_build_number">猫窝编号 %1$s</string>
+    <string name="manage_force_restart">一爪拍晕再叫醒（强制重启）</string>
+    <string name="manage_force_restart_successfully">成功拍醒啦，伸个懒腰继续跑喵~</string>
+    <string name="manage_force_restart_failed">喵呜…它赖床不肯重开！</string>
+    <string name="manage_export_diagnostics">打包哈气诊断日记</string>
+    <string name="manage_export_diagnostics_chooser">把这只修补罐罐的诊断日记分享出去喵</string>
+    <string name="manage_export_diagnostics_failed">爪滑了，诊断日记没打包出来喵呜…</string>
+    <string name="manage_repatch">回炉重捏</string>
+    <string name="manage_app_detail">打探罐罐底细</string>
+    <string name="manage_status_section">喵态面板</string>
+    <string name="manage_actions_section">爪爪动作</string>
+    <string name="manage_system_section">猫窝系统</string>
+    <string name="manage_danger_section">炸毛危险区</string>
+    <string name="manage_loader_version">猫猫加载器版本</string>
+    <string name="manage_sigbypass_level">伪装术等级</string>
+    <string name="manage_update_available">发现新鲜小鱼干！</string>
+    <string name="manage_update_loader_desc">有新小鱼干版本啦（%1$d），快来尝鲜喵~</string>
+    <string name="manage_repatch_desc">换上新配方，重新捏一次这只罐罐喵</string>
+    <string name="manage_optimize_desc">舔干净猫窝缓存，重新梳理毛发编译喵</string>
+    <string name="manage_export_diagnostics_desc">把哈气现场的爪印收起来，方便求救或反馈喵</string>
+    <string name="manage_force_stop_desc">一肉垫按住正在乱窜的进程喵</string>
+    <string name="manage_force_restart_desc">先拍晕按住，再咻地重新放出来跑喵</string>
+    <string name="manage_uninstall_desc">把这只罐罐连同它的猫砂一起扔出领地喵</string>
+    <string name="patch_override_target_sdk">魔改 targetSdk</string>
+    <string name="patch_override_target_sdk_desc">把捏好后的罐罐 targetSdk 改成主人指定的值（默认 28 喵）
+能让偏爱老版本 Android 习惯的 Xposed 挂件更听话乖巧哦~</string>
+    <string name="patch_custom_target_sdk">自定 targetSdk 数值</string>
+    <string name="patch_inject_dex">塞入 Loader DEX</string>
+    <string name="patch_inject_dex_desc">把 Loader DEX 亲爪缝进主 DEX 序列里。只有挂件明确要勾住独立子进程/沙盒小角落时才打开这个秘技喵~</string>
+    <string name="patch_cleartext_traffic">放行 HTTP 明文小纸条</string>
+    <string name="patch_cleartext_traffic_desc">在清单里强制开启 usesCleartextTraffic，让罐罐和挂件能收发没加密的 HTTP 流量，方便嗅探抓包和捉虫喵~</string>
+    <string name="patch_subprocess_detected_hint">猫耳朵侦测到 %1$d 个独立子进程/沙盒组件！如果挂件要抓这些小家伙，记得开启「塞入 Loader DEX」喵~</string>
+    <string name="patch_ignore_risk_install">不管啦，照样塞进窝里喵！</string>
+    <string name="patch_target_already_patched">已经被捏过啦喵</string>
+    <string name="patch_type_embedded_apk">肚子里的原包/外挂</string>
+    <string name="patch_extract_original_title">抓到一只被捏过的罐罐 (%1$s)</string>
+    <string name="patch_extract_original_text">这只罐罐之前已经用 %1$s 捏过一次啦喵~
+
+建议先把肚子里藏着的原包掏出来重新捏，免得套娃叠叠乐炸毛哦！</string>
+    <string name="patch_extract_original_confirm">掏出原包重捏</string>
+    <string name="patch_extract_original_direct">直接揉捏外壳</string>
+    <string name="patch_extract_original_extracting">正在用小爪子拆开原包包裹…</string>
+    <string name="patch_extract_original_missing">翻遍了也没找到藏在里面的原始 APK（大概是用 Level 0 乖乖睡觉模式捏的）喵呜…
+
+要直接对着外壳开捏吗？</string>
+    <string name="patch_extract_package_mismatch">气味对不上喵！外壳写着「%1$s」，掏出来的原包却是「%2$s」。
+
+主人还要继续用掏出来的这个 APK 吗？</string>
+    <string name="patch_extract_error">拆包裹失败炸毛了：%1$s</string>
+    <string name="permission_applist_required_title">本喵需要偷看应用列表的权限喵</string>
+    <string name="permission_applist_required_summary">NPatch 需要打探已安装的罐罐清单来管理挂件和检查猫窝安全。请主人去系统设置里打开「读取应用列表」权限喵~</string>
+    <string name="dialog_exit_app">钻回被窝（退出）</string>
+    <string name="dialog_open_settings">去设置看看</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_output_full_log">输出管理器日志到 Media</string>
+    <string name="settings_output_full_log_summary">把管理器日志写到 Android/media/top.nkbe.npatch/log 方便抓虫喵</string>
+    <string name="settings_manager_cache">舔净大猫猫缓存</string>
+    <string name="settings_manager_cache_summary">清掉挂件同步缓存、仓库缓存和临时小鱼干碎片，主人基础设定都会好好留着喵~</string>
+    <string name="settings_manager_cache_dialog_text">这会把大猫猫这边的同步状态和临时纸屑扫干净，藏宝目录、签名钥匙串、语言和主题窝都会原封不动留着喵~</string>
+    <string name="settings_manager_cache_success">缓存舔得干干净净啦，呼噜噜~</string>
+    <string name="settings_manager_cache_failed">喵呜…扫地失败，爪子卡住了！</string>
+    <string name="settings_network">喵星电波（网络）</string>
+    <string name="settings_dns">DNS 传话筒</string>
+    <string name="settings_dns_summary">NPatch 连网找小鱼干时用的 DNS 通道喵</string>
+    <string name="settings_dns_tencent">鹅厂 DoH</string>
+    <string name="settings_dns_google">谷歌 DoH</string>
+    <string name="settings_dns_cloudflare">CF 家 DoH</string>
+    <string name="settings_dns_system">听猫窝系统的</string>
+    <string name="settings_dns_custom">自己填地址</string>
+    <string name="settings_dns_custom_url">DoH 传送门地址</string>
+    <string name="settings_dns_custom_summary">请主人填入完整的 HTTPS DNS-over-HTTPS 服务地址喵~</string>
+    <string name="settings_dns_custom_invalid">这个 HTTPS 地址好像长歪了，请重新填喵~</string>
+    <string name="accessibility_clear">擦干净</string>
+    <string name="accessibility_sort">排排坐</string>
+    <string name="accessibility_selected">爪爪选好啦</string>
+    <string name="enable_install_activity_title">开启塞入接收界面</string>
+    <string name="repo_loading_mirror">正在从镜像猫窝搬运仓库…</string>
+    <string name="repo_filter_scope_title">按适配罐罐筛选</string>
+    <string name="repo_filter_clear">不挑食了（清除筛选）</string>
+    <string name="settings_installation_category">塞进窝里设置</string>
+    <string name="settings_install_notification">塞好后摇铃通知</string>
+    <string name="settings_install_notification_summary">装好后在状态栏晃晃小铃铛，戳一下就能打开罐罐喵~</string>
+    <string name="settings_install_all_users">给猫窝里所有主子都装上</string>
+    <string name="settings_install_all_users_summary">开启后会塞进全部用户空间，关掉就只给当前这位主人装喵~</string>
+    <string name="settings_third_party_installer">外援搬运工（第三方安装器）</string>
+    <string name="settings_third_party_installer_system_default">猫窝默认自带</string>
+    <string name="settings_third_party_installer_custom">指定搬运工包名</string>
+    <string name="settings_third_party_installer_dialog_title">挑一只搬运工</string>
+    <string name="settings_third_party_installer_custom_hint">比如 com.rosan.installer.x.revived</string>
+    <string name="settings_third_party_installer_invalid_pkg">选中的或填的搬运工不在窝里，或者坏掉啦喵呜…</string>
+    <string name="install_notification_title">%s 已经乖乖塞进窝里啦喵~</string>
+    <string name="install_notification_text">戳一下肉垫就能打开哦</string>
+    <string name="patch_more_options">更多小花招</string>
+    <string name="patch_select_app_from_multiple">挑一只罐罐来捏</string>
+    <string name="patch_select_app_from_multiple_desc">一次抓到好几只独立罐罐啦，主人选一只先捏喵：</string>
+    <string name="patch_parse_failed_title">喵呜，没看懂这个 APK 包裹</string>
+    <string name="patch_add_permissions">偷偷塞入权限</string>
+    <string name="patch_add_permissions_desc">往捏好的 APK 清单里偷偷写进 &lt;uses-permission&gt; 权限标签喵~</string>
+    <string name="patch_add_permissions_summary_none">乖乖没塞</string>
+    <string name="patch_add_permissions_summary_count">已塞好 %d 项权限</string>
+    <string name="patch_add_permissions_chip">%d 项权限</string>
+    <string name="patch_perm_alert_window">悬浮窗（探头看）</string>
+    <string name="patch_perm_alert_window_desc">android.permission.SYSTEM_ALERT_WINDOW</string>
+    <string name="patch_perm_manage_storage">翻遍全部储藏室文件</string>
+    <string name="patch_perm_manage_storage_desc">android.permission.MANAGE_EXTERNAL_STORAGE</string>
+    <string name="patch_perm_install_packages">请求把新罐罐塞进窝里</string>
+    <string name="patch_perm_install_packages_desc">android.permission.REQUEST_INSTALL_PACKAGES</string>
+    <string name="patch_custom_permissions">自定小权限</string>
+    <string name="patch_custom_permissions_hint">填入完整权限名，多个请用换行或逗号隔开喵~</string>
+    <plurals name="manage_module_scope_count">
+        <item quantity="other">%d 只罐罐</item>
+    </plurals>
 </resources>

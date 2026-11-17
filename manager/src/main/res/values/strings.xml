@@ -252,9 +252,9 @@
     <string name="settings_monet_dynamic_color_summary">Follow system wallpaper color (Android 12+ only)</string>
     <string name="settings_palette_style">Palette Style</string>
     <string name="settings_color_spec_2025">Vivid 2025 Color Spec</string>
-    <string name="settings_color_spec_2025_summary">Use Material Design 2025\'s higher-contrast color spec instead of 2021</string>
-    <string name="settings_progressive_blur">Progressive Top Bar Blur</string>
-    <string name="settings_progressive_blur_summary">Blur what is really behind the top bar instead of a flat tint, fading from blurred at the edge to sharp below. Requires a device that supports runtime shaders.</string>
+    <string name="settings_color_spec_2025_summary">Material Design 2025: Higher-contrast color spec</string>
+    <string name="settings_progressive_blur">Progressive Blur Top Bar</string>
+    <string name="settings_progressive_blur_summary">Smoothly fades edge blur behind the top bar into clear content below. Requires device support.</string>
     <string name="settings_floating_glass_bottom_bar">Floating glass bottom bar</string>
     <string name="settings_floating_glass_bottom_bar_summary">Use a floating tab bar on the main screen\nLimited on Android 12 and below</string>
     <string name="settings_floating_glass_bottom_bar_blur">Liquid glass bottom bar</string>
@@ -281,8 +281,8 @@
     <string name="enable_install_activity_title">Enable install activity</string>
 
     <!-- MiUI Uninstall Desc -->
-    <string name="miui_uninstall_title">💩卸💩载💩金💩凡💩</string>
-    <string name="miui_uninstall_content">金凡祭天，法力无边\n所以這就是那個魔改到連使用者列表都無法訪問的系統嗎?
+    <string name="miui_uninstall_title" translatable="false">💩卸💩载💩金💩凡💩</string>
+    <string name="miui_uninstall_content" translatable="false">金凡祭天，法力无边\n所以這就是那個魔改到連使用者列表都無法訪問的系統嗎?
     \n\n(我們專門為小米手機桌面解除安裝添加了提示，提升使用者體驗)</string>
 
     <!-- Modules Repo-->
