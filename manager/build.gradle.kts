@@ -174,9 +174,7 @@ dependencies {
     implementation("me.zhanghai.android.appiconloader:appiconloader:1.5.0")
     implementation(npatch.hiddenapibypass)
 
-    // miuix & Haze
-    implementation(npatch.haze)
-    implementation(npatch.hazeBlur)
+    // miuix
     implementation(npatch.backdrop)
     implementation("top.yukonga.miuix.kmp:miuix-blur:$miuixVersion")
     implementation("top.yukonga.miuix.kmp:miuix-shader:$miuixVersion")

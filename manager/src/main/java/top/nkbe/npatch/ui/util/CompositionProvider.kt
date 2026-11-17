@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -75,19 +73,4 @@ fun backgroundAwareColor(
     } else {
         color
     }
-}
-
-@Composable
-fun backgroundAwareHazeStyle(
-    surfaceColor: Color = MiuixTheme.colorScheme.surface,
-    backgroundAlpha: Float = BG_SURFACE_ALPHA,
-    tintAlpha: Float = HAZE_TINT_ALPHA,
-): HazeBlurStyle {
-    val hasBackground = LocalBackgroundImagePath.current.isNotEmpty()
-    return HazeBlurStyle(
-        backgroundColor = if (hasBackground) Color.Transparent else surfaceColor,
-        colorEffect = HazeColorEffect.tint(
-            surfaceColor.copy(alpha = if (hasBackground) backgroundAlpha else tintAlpha)
-        )
-    )
 }

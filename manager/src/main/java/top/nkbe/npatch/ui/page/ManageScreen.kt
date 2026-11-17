@@ -82,7 +82,10 @@ fun ManageScreen(
     val backEventState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = backEventState,
-        isBackEnabled = !searchStatus.isExpand() && pagerState.currentPage != 0,
+        isBackEnabled = navigator.current() is Route.Main &&
+            navigator.backStackSize() == 1 &&
+            !searchStatus.isExpand() &&
+            pagerState.currentPage != 0,
         onBackCompleted = {
             scope.launch {
                 pagerState.animateScrollToPage(0)

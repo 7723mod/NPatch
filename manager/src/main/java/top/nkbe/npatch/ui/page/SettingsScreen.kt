@@ -12,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -133,67 +134,77 @@ fun SettingsScreen() {
         }
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .scrollEndHaptic()
                     .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        top = innerPadding.calculateTopPadding() + 12.dp,
-                        bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
-                        start = 12.dp,
-                        end = 12.dp,
-                    ),
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 12.dp,
+                    bottom = innerPadding.calculateBottomPadding() + bottomContentPadding,
+                    start = 12.dp,
+                    end = 12.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                overscrollEffect = null,
             ) {
-            SmallTitle(text = stringResource(R.string.settings_appearance_theme))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = backgroundAwareCardColors(),
-            ) {
-                AppearanceSettings()
+                item(key = "appearance") {
+                    Column {
+                        SmallTitle(text = stringResource(R.string.settings_appearance_theme))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = backgroundAwareCardColors(),
+                        ) {
+                            AppearanceSettings()
+                        }
+                    }
+                }
+
+                item(key = "installation") {
+                    Column {
+                        SmallTitle(text = stringResource(R.string.settings_installation_category))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = backgroundAwareCardColors(),
+                        ) {
+                            InstallationSettings()
+                        }
+                    }
+                }
+
+                item(key = "network") {
+                    Column {
+                        SmallTitle(text = stringResource(R.string.settings_network))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = backgroundAwareCardColors(),
+                        ) {
+                            DnsPreference()
+                        }
+                    }
+                }
+
+                item(key = "other") {
+                    Column {
+                        SmallTitle(text = stringResource(R.string.settings_other_settings))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = backgroundAwareCardColors(),
+                        ) {
+                            LanguagePreference()
+                            KeyStore()
+                            KeepAlivePreference()
+                            DetailPatchLogs()
+                            OutputFullLog()
+                            WelcomeGuide()
+                            StorageDirectory()
+                            ClearManagerCache()
+                        }
+                    }
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            SmallTitle(text = stringResource(R.string.settings_installation_category))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = backgroundAwareCardColors(),
-            ) {
-                InstallationSettings()
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            SmallTitle(text = stringResource(R.string.settings_network))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = backgroundAwareCardColors(),
-            ) {
-                DnsPreference()
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            SmallTitle(text = stringResource(R.string.settings_other_settings))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = backgroundAwareCardColors(),
-            ) {
-                LanguagePreference()
-                KeyStore()
-                KeepAlivePreference()
-                DetailPatchLogs()
-                OutputFullLog()
-                WelcomeGuide()
-                StorageDirectory()
-                ClearManagerCache()
-            }
-            Spacer(Modifier.height(bottomContentPadding))
         }
-    }
 }
 }
 
