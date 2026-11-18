@@ -43,7 +43,7 @@ fun gitCommitCount(dir: File, vararg refs: String, fallback: Int): Int =
     }.get()
 
 val verCode = gitCommitCount(rootDir, "refs/remotes/origin/dev", "refs/heads/dev", "HEAD", fallback = 1).coerceAtLeast(1)
-val verName = "1.1.0"}
+val verName = "1.1.0"
 val apiCode = 102
 val androidMinSdkVersion = 28
 val androidTargetSdkVersion = 37

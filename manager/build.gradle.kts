@@ -61,6 +61,9 @@ android {
     }
 
     packaging {
+        dex {
+            useLegacyPackaging = true
+        }
         jniLibs {
             excludes += "lib/*/libandroidx.graphics.path.so"
             excludes += "lib/*/libdatastore_shared_counter.so"
