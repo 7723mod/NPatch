@@ -33,26 +33,30 @@ public class IntegrApplicationService extends IFrameworkService.Stub {
     private final List<LoadedModule> modernModules = new ArrayList<>();
 
     public IntegrApplicationService(Context context) {
+        String[] assetsList;
         try {
-            String[] assetsList = context.getAssets().list("npatch/modules");
-            if (assetsList == null || assetsList.length == 0) {
-                return;
-            }
+            assetsList = context.getAssets().list("npatch/modules");
+        } catch (IOException e) {
+            Log.e(TAG, "Error when initializing IntegrApplicationServiceClient", e);
+            return;
+        }
+        if (assetsList == null || assetsList.length == 0) {
+            return;
+        }
+        // Opened once for every LoadedModule: each open re-reads the patched apk's central directory.
+        try (ZipFile sourceFile = new ZipFile(context.getPackageResourcePath())) {
             for (var name : assetsList) {
                 if (name == null || name.length() <= 4) continue;
 
                 String packageName = name.substring(0, name.length() - 4);
                 String modulePath = context.getCacheDir() + "/code_cache/mods/" + packageName + "/";
-                String cacheApkPath;
 
-                try (ZipFile sourceFile = new ZipFile(context.getPackageResourcePath())) {
-                    ZipEntry entry = sourceFile.getEntry(Constants.EMBEDDED_MODULES_ASSET_PATH + name);
-                    if (entry == null) {
-                        Log.w(TAG, "Skipping LoadedModule (entry not found in APK): " + name);
-                        continue;
-                    }
-                    cacheApkPath = modulePath + entry.getCrc() + ".apk";
+                ZipEntry entry = sourceFile.getEntry(Constants.EMBEDDED_MODULES_ASSET_PATH + name);
+                if (entry == null) {
+                    Log.w(TAG, "Skipping LoadedModule (entry not found in APK): " + name);
+                    continue;
                 }
+                String cacheApkPath = modulePath + entry.getCrc() + ".apk";
 
                 if (!Files.exists(Paths.get(cacheApkPath))) {
                     Log.i(TAG, "Extracting embedded LoadedModule: " + packageName);

@@ -39,6 +39,10 @@ public class OriginApkHelper {
     private static final long LOCK_POLL_INTERVAL_MS = 50L;
     private static final String VERIFIED_SUFFIX = ".verified";
 
+    private static String originEntryApkPath;
+    private static long originEntryCrc;
+    private static long originEntrySize = -1L;
+
     public static Path prepareOriginApk(ApplicationInfo appInfo, ClassLoader baseClassLoader) throws IOException {
         Path internalOriginDir = Paths.get(appInfo.dataDir, "cache/code_cache/");
         long sourceCrc = getOriginalApkCrc(appInfo.sourceDir);
@@ -156,17 +160,32 @@ public class OriginApkHelper {
 
     public static long resolveExpectedOriginApkSize(ApplicationInfo appInfo) {
         if (appInfo == null || appInfo.sourceDir == null) return -1L;
-        try (ZipFile selfApk = new ZipFile(appInfo.sourceDir)) {
-            ZipEntry entry = selfApk.getEntry(ORIGINAL_APK_ASSET_PATH);
-            if (entry == null) {
-                Log.w(TAG, "origin.apk asset entry not found in self APK, size check disabled");
-                return -1L;
-            }
-            return entry.getSize();
+        try {
+            readOriginEntry(appInfo.sourceDir);
         } catch (IOException e) {
             Log.w(TAG, "Failed to resolve expected origin.apk size", e);
             return -1L;
         }
+        if (originEntrySize < 0) {
+            Log.w(TAG, "origin.apk asset entry not found in self APK, size check disabled");
+            return -1L;
+        }
+        return originEntrySize;
+    }
+
+    /**
+     * Reads the origin.apk entry's CRC and size once per process. The patched apk cannot change
+     * under a running process, and every caller during bootstrap asks about the same one, so
+     * reopening its central directory for each question is wasted cold-start time.
+     */
+    private static synchronized void readOriginEntry(String sourceDir) throws IOException {
+        if (sourceDir.equals(originEntryApkPath)) return;
+        try (ZipFile sourceFile = new ZipFile(sourceDir)) {
+            ZipEntry entry = sourceFile.getEntry(ORIGINAL_APK_ASSET_PATH);
+            originEntryCrc = entry == null ? 0 : entry.getCrc();
+            originEntrySize = entry == null ? -1L : entry.getSize();
+        }
+        originEntryApkPath = sourceDir;
     }
 
     private static boolean isApkValid(Path apkPath, long expectedSize) {
@@ -308,13 +327,8 @@ public class OriginApkHelper {
     }
 
     public static long getOriginalApkCrc(String sourceDir) throws IOException {
-        try (ZipFile sourceFile = new ZipFile(sourceDir)) {
-            ZipEntry entry = sourceFile.getEntry(ORIGINAL_APK_ASSET_PATH);
-            if (entry == null) {
-                return 0;
-            }
-            return entry.getCrc();
-        }
+        readOriginEntry(sourceDir);
+        return originEntryCrc;
     }
 
     private static String buildNativeLibraryStamp(List<String> apkPaths) {

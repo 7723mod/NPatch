@@ -46,6 +46,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -71,6 +72,7 @@ public class LSPApplication {
     private static final String TAG = "NPatch";
     private static final int FIRST_APP_ZYGOTE_ISOLATED_UID = 90000;
     private static final int PER_USER_RANGE = 100000;
+    private static final String ACF_PROBE_CACHE_PATH = "cache/code_cache/acf_probe";
 
     private static final Gson GSON = new Gson();
 
@@ -510,7 +512,7 @@ public class LSPApplication {
             // be handed back whatever the ORIGINAL apk declared, and appLoadedApk is built from it a
             // few lines below, so that decision has to be made here -- before the app's own class
             // loader exists and before its factory's <clinit> can run.
-            appInfo.appComponentFactory = resolveOriginalAppComponentFactory(loadedApkSourceDir);
+            appInfo.appComponentFactory = resolveOriginalAppComponentFactory(loadedApkSourceDir, appInfo.dataDir);
 
             var mPackages = (Map<?, ?>) XposedHelpers.getObjectField(activityThread, "mPackages");
             mPackages.remove(appInfo.packageName);
@@ -602,17 +604,18 @@ public class LSPApplication {
      *
      * @param apkPath the apk the app's class loader will be built from: the cached original in
      *     signature-bypass mode, otherwise the patched apk itself.
+     * @param dataDir the app's data directory, where the probe result is cached across starts.
      * @return the original factory's name, or {@code null} when the app declared none -- or declared
      *     one it does not ship, which is dropped the same way so the manifest's stub is never left in
      *     place.
      */
-    private static String resolveOriginalAppComponentFactory(String apkPath) {
+    private static String resolveOriginalAppComponentFactory(String apkPath, String dataDir) {
         String declared = config.appComponentFactory;
         if (declared == null || declared.isEmpty()) {
             Log.i(TAG, "Original app declared no AppComponentFactory; clearing the stub");
             return null;
         }
-        if (appApkHasClass(apkPath, declared)) {
+        if (appApkHasClass(apkPath, declared, dataDir)) {
             Log.i(TAG, "Restored original AppComponentFactory: " + declared);
             return declared;
         }
@@ -636,31 +639,72 @@ public class LSPApplication {
      * <p>A probe that cannot answer reports {@code true}, keeping the declaration and leaving the
      * decision to the framework, which falls back to its default factory by itself when the class
      * proves unusable.
+     *
+     * <p>Scanning every dex of a large app costs a noticeable share of cold start, so a definitive
+     * answer is cached under {@code dataDir}, keyed by the apk's path, mtime and size.
      */
-    private static boolean appApkHasClass(String apkPath, String className) {
+    private static boolean appApkHasClass(String apkPath, String className, String dataDir) {
         if (apkPath == null || apkPath.isEmpty()) {
             return false;
         }
+        File apk = new File(apkPath);
+        String stamp = apkPath + '|' + apk.lastModified() + '|' + apk.length() + '|' + className;
+        File probeCache = dataDir == null ? null : new File(dataDir, ACF_PROBE_CACHE_PATH);
+        Boolean cached = readProbeCache(probeCache, stamp);
+        if (cached != null) {
+            return cached;
+        }
+
         // ART resolves a class through its type descriptor, so that is what the pool holds.
         String descriptor = "L" + className.replace('.', '/') + ";";
+        boolean found = false;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apkPath)) {
             Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
+            while (!found && entries.hasMoreElements()) {
                 java.util.zip.ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
                 if (!name.endsWith(".dex")) {
                     continue;
                 }
                 try (InputStream is = zip.getInputStream(entry)) {
-                    if (streamContainsBytes(is, descriptor.getBytes(StandardCharsets.UTF_8))) {
-                        return true;
-                    }
+                    found = streamContainsBytes(is, descriptor.getBytes(StandardCharsets.UTF_8));
                 }
             }
-            return false;
         } catch (Throwable t) {
             Log.w(TAG, "AppComponentFactory probe failed: " + className, t);
             return true;
+        }
+        writeProbeCache(probeCache, stamp, found);
+        return found;
+    }
+
+    private static Boolean readProbeCache(File cacheFile, String stamp) {
+        if (cacheFile == null || !cacheFile.isFile()) {
+            return null;
+        }
+        try {
+            List<String> lines = Files.readAllLines(cacheFile.toPath(), StandardCharsets.UTF_8);
+            if (lines.size() == 2 && stamp.equals(lines.get(0))) {
+                return "1".equals(lines.get(1));
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static void writeProbeCache(File cacheFile, String stamp, boolean found) {
+        if (cacheFile == null) {
+            return;
+        }
+        try {
+            File parent = cacheFile.getParentFile();
+            if (parent != null && !parent.isDirectory()) {
+                parent.mkdirs();
+            }
+            Files.write(cacheFile.toPath(),
+                    (stamp + '\n' + (found ? "1" : "0")).getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable e) {
+            Log.w(TAG, "Failed to cache AppComponentFactory probe", e);
         }
     }
 
@@ -783,6 +827,12 @@ public class LSPApplication {
             }
 
             if (dexBytes != null && dexBytes.length > 0) {
+                // Rewriting an identical dex on every start costs a delete, a write and a chmod.
+                if (Files.isRegularFile(targetDex)
+                        && Files.size(targetDex) == dexBytes.length
+                        && Arrays.equals(Files.readAllBytes(targetDex), dexBytes)) {
+                    return targetDex;
+                }
                 Files.deleteIfExists(targetDex);
                 Files.write(targetDex, dexBytes);
                 try {

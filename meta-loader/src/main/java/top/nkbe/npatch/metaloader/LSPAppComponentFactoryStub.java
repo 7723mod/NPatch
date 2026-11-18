@@ -24,6 +24,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -109,25 +110,18 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
             dex = output.toByteArray();
         }
 
-        File nativeFile = createTempSoFile(Process.myUid() / 100000);
         String nativeAsset = "assets/npatch/so/" + abi + "/libnpatch.so";
-        InputStream rawInput = loader.getResourceAsStream(nativeAsset);
-        if (rawInput == null && "arm64-v8a".equals(abi)) {
-            rawInput = loader.getResourceAsStream(NATIVE_LIB_ASSET_PATH);
+        URL nativeUrl = loader.getResource(nativeAsset);
+        if (nativeUrl == null && "arm64-v8a".equals(abi)) {
+            nativeAsset = NATIVE_LIB_ASSET_PATH;
+            nativeUrl = loader.getResource(nativeAsset);
         }
-        if (rawInput == null) {
+        if (nativeUrl == null) {
             throw new IOException("Resource not found: " + nativeAsset);
         }
-        try (InputStream input = rawInput;
-             FileOutputStream output = new FileOutputStream(nativeFile)) {
-            transfer(input, output);
-            output.getFD().sync();
-        }
 
-        try {
-            nativeFile.setReadOnly();
-        } catch (Throwable ignored) {
-        }
+        File cacheDir = ensureCacheDir(Process.myUid() / 100000);
+        File nativeFile = prepareNativeFile(nativeUrl, nativeAsset, cacheDir);
 
         Log.i(TAG, "Loading native bootstrap: " + nativeFile);
         System.load(nativeFile.getAbsolutePath());
@@ -218,8 +212,88 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         }
     }
 
-    private static File createTempSoFile(int userId) throws IOException {
-        return File.createTempFile("libnpatch-", ".so", ensureCacheDir(userId));
+    /**
+     * Returns an extracted copy of the bootstrap library, reusing the one from a previous start
+     * when the patched apk has not changed.
+     *
+     * <p>The file name is derived from the apk's path, mtime and size, so an update or re-patch
+     * lands on a new name. A fresh copy is written to a temp file and renamed into place, so a
+     * reader never sees a partial library. The name keeps the {@code libnpatch-} prefix the
+     * native maps filter and {@code CacheCleaner} match on, and a reused file has its mtime
+     * refreshed so the sweeper keeps it as the newest.
+     */
+    private static File prepareNativeFile(URL nativeUrl, String nativeAsset, File cacheDir)
+            throws IOException {
+        String stamp = resolveApkStamp(nativeUrl, nativeAsset);
+        if (stamp == null) {
+            File tempFile = File.createTempFile("libnpatch-", ".so", cacheDir);
+            extractNativeFile(nativeUrl, tempFile);
+            return tempFile;
+        }
+
+        File cachedFile = new File(cacheDir, "libnpatch-" + stamp + ".so");
+        if (isReusableNativeFile(cachedFile)) {
+            cachedFile.setLastModified(System.currentTimeMillis());
+            return cachedFile;
+        }
+
+        File tempFile = File.createTempFile("libnpatch-", ".tmp", cacheDir);
+        try {
+            extractNativeFile(nativeUrl, tempFile);
+            if (tempFile.renameTo(cachedFile)) {
+                return cachedFile;
+            }
+            // Another process may have renamed its copy into place first.
+            if (isReusableNativeFile(cachedFile)) {
+                return cachedFile;
+            }
+            File fallback = File.createTempFile("libnpatch-", ".so", cacheDir);
+            if (tempFile.renameTo(fallback)) {
+                return fallback;
+            }
+            throw new IOException("Unable to publish native bootstrap: " + cachedFile);
+        } finally {
+            tempFile.delete();
+        }
+    }
+
+    private static void extractNativeFile(URL nativeUrl, File target) throws IOException {
+        try (InputStream input = nativeUrl.openStream();
+             FileOutputStream output = new FileOutputStream(target)) {
+            transfer(input, output);
+            output.getFD().sync();
+        }
+        try {
+            target.setReadOnly();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isReusableNativeFile(File file) {
+        return file.isFile() && file.length() > 0 && !file.canWrite();
+    }
+
+    /** A stamp of the apk serving {@code nativeUrl}, or null when it cannot be resolved. */
+    private static String resolveApkStamp(URL nativeUrl, String nativeAsset) {
+        if (!"jar".equals(nativeUrl.getProtocol())) {
+            return null;
+        }
+        String path = nativeUrl.getPath();
+        int separator = path.indexOf("!/");
+        if (!path.startsWith("file:") || separator < 0) {
+            return null;
+        }
+        File apk = new File(path.substring("file:".length(), separator));
+        long modified = apk.lastModified();
+        long length = apk.length();
+        if (modified <= 0 || length <= 0) {
+            return null;
+        }
+        long hash = apk.getPath().hashCode();
+        hash = hash * 31 + modified;
+        hash = hash * 31 + length;
+        hash = hash * 31 + nativeAsset.hashCode();
+        return Long.toHexString(hash);
     }
 
     private static File ensureCacheDir(int userId) throws IOException {
@@ -235,7 +309,9 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         if (packageName == null || packageName.isEmpty()) {
             throw new IOException("Unable to resolve current package name");
         }
-        return new File(resolveDataDir(packageName, userId), "cache/npatch");
+        // Shares cache/code_cache with OriginApkHelper's cached origin.apk and LSPApplication's
+        // AppComponentFactory probe cache, instead of keeping its own cache/npatch directory.
+        return new File(resolveDataDir(packageName, userId), "cache/code_cache");
     }
 
     private static String resolvePackageName() {

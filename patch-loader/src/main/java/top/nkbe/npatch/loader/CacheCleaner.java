@@ -68,13 +68,13 @@ public class CacheCleaner {
     }
 
     /**
-     * Removes stale libnpatch-*.so temp files left in cache/ by meta-loader.
+     * Removes stale libnpatch-*.so files left in cache/code_cache/ by meta-loader.
      * Keeps the newest one because the current process has it loaded via System.load().
      */
     public static void sweepLibNpatchCache(ApplicationInfo appInfo) {
         if (appInfo == null || appInfo.dataDir == null) return;
 
-        File cacheDir = new File(appInfo.dataDir, "cache/npatch");
+        File cacheDir = new File(appInfo.dataDir, "cache/code_cache");
         File[] children = cacheDir.listFiles((dir, name) ->
                 name.startsWith("libnpatch-") && name.endsWith(".so"));
         if (children == null || children.length <= 1) return;
@@ -95,10 +95,10 @@ public class CacheCleaner {
                 });
     }
 
+    /** Removes the cache/npatch directory left behind by meta-loader before it moved into cache/code_cache. */
     public static void sweepLegacyNpatchCache(ApplicationInfo appInfo) {
-        // cache/npatch holds the live libnpatch-*.so each process System.load()s; it is swept
-        // per-file by sweepLibNpatchCache, never wiped wholesale (a concurrent process may be
-        // mid-load).
+        if (appInfo == null || appInfo.dataDir == null) return;
+        deleteRecursive(new File(appInfo.dataDir, "cache/npatch"));
     }
 
     public static void sweepLegacyHostNativeCache(ApplicationInfo appInfo) {
@@ -182,11 +182,12 @@ public class CacheCleaner {
         deleteRecursive(new File(codeCache, "native"));
         deleteRecursive(new File(codeCache, "mods"));
         deleteRecursive(new File(cacheRoot, "native"));
+        deleteRecursive(new File(cacheRoot, "npatch"));
 
-        // cache/npatch is not wiped wholesale: a concurrently starting process may have written
-        // its libnpatch-*.so there but not yet System.load()ed it. Sweep it per-file, keeping the
-        // newest and anything within the grace window.
-        File[] libs = new File(cacheRoot, "npatch").listFiles((dir, name) ->
+        // libnpatch-*.so in code_cache is not wiped wholesale here: a concurrently starting
+        // process may have written its own but not yet System.load()ed it. Sweep it per-file,
+        // keeping the newest and anything within the grace window.
+        File[] libs = codeCache.listFiles((dir, name) ->
                 name.startsWith("libnpatch-") && name.endsWith(".so"));
         if (libs != null && libs.length > 1) {
             File newest = libs[0];
