@@ -1,20 +1,16 @@
+import com.android.build.api.dsl.ApplicationDefaultConfig
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import com.android.build.gradle.BaseExtension
 import java.io.ByteArrayOutputStream
-import javax.inject.Inject
-import org.gradle.api.provider.ListProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.provider.ValueSource
-import org.gradle.api.provider.ValueSourceParameters
-import org.gradle.process.ExecOperations
-import org.gradle.kotlin.dsl.extra
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins {
     alias(libs.plugins.agp.lib) apply false
     alias(libs.plugins.agp.app) apply false
-    alias(npatch.plugins.compose.compiler) apply false
     alias(npatch.plugins.kotlin.android) apply false
+    alias(npatch.plugins.compose.compiler) apply false
     alias(npatch.plugins.kotlin.jvm) apply false
 }
 
@@ -27,54 +23,51 @@ abstract class GitCommitCountValueSource : ValueSource<Int, GitCommitCountValueS
 
     @get:Inject abstract val execOperations: ExecOperations
 
-    override fun obtain(): Int {
-        for (ref in parameters.candidateRefs.get()) {
-            val output = ByteArrayOutputStream()
-            val result = execOperations.exec {
-                commandLine("git", "-C", parameters.workingDirectory.get(), "rev-list", "--count", ref)
-                standardOutput = output
-                errorOutput = ByteArrayOutputStream()
-                isIgnoreExitValue = true
-            }
-            if (result.exitValue == 0) {
-                output.toString().trim().toIntOrNull()?.let { return it }
-            }
+    override fun obtain(): Int = parameters.candidateRefs.get().firstNotNullOfOrNull { ref ->
+        val output = ByteArrayOutputStream()
+        val result = execOperations.exec {
+            commandLine("git", "-C", parameters.workingDirectory.get(), "rev-list", "--count", ref)
+            standardOutput = output
+            errorOutput = ByteArrayOutputStream()
+            isIgnoreExitValue = true
         }
-        return parameters.fallback.get()
-    }
+        if (result.exitValue == 0) output.toString().trim().toIntOrNull() else null
+    } ?: parameters.fallback.get()
 }
 
-val commitCount = providers.of(GitCommitCountValueSource::class) {
-    parameters.workingDirectory.set(rootDir.absolutePath)
-    parameters.candidateRefs.set(
-        listOf(
-            "refs/remotes/origin/dev",
-            "refs/heads/dev",
-            "HEAD",
-        )
-    )
-    parameters.fallback.set(1)
-}.get().coerceAtLeast(1)
+fun gitCommitCount(dir: File, vararg refs: String, fallback: Int): Int =
+    providers.of(GitCommitCountValueSource::class) {
+        parameters.workingDirectory = dir.absolutePath
+        parameters.candidateRefs = refs.toList()
+        parameters.fallback = fallback
+    }.get()
 
-val coreCommitCount = providers.of(GitCommitCountValueSource::class) {
-    parameters.workingDirectory.set(File(rootDir, "core").absolutePath)
-    parameters.candidateRefs.set(listOf("HEAD"))
-    parameters.fallback.set(3111)
-}.get()
+val verCode = gitCommitCount(rootDir, "refs/remotes/origin/dev", "refs/heads/dev", "HEAD", fallback = 1).coerceAtLeast(1)
+val verName = "1.1.0"}
+val apiCode = 102
+val androidMinSdkVersion = 28
+val androidTargetSdkVersion = 37
+val androidCompileSdkVersion = 37
+val androidCompileNdkVersion = "29.0.13846066"
+val androidBuildToolsVersion = "37.0.0"
+val androidSourceCompatibility = JavaVersion.VERSION_21
+val androidTargetCompatibility = JavaVersion.VERSION_21
 
-val defaultManagerPackageName by extra("top.nkbe.npatch")
-val apiCode by extra(102)
-val verCode by extra(commitCount)
-val verName by extra("1.1.0")
-val coreVerCode by extra(coreCommitCount)
-val coreVerName by extra("v2.2-core")
-val androidMinSdkVersion by extra(28)
-val androidTargetSdkVersion by extra(37)
-val androidCompileSdkVersion by extra(37)
-val androidCompileNdkVersion by extra("29.0.13846066")
-val androidBuildToolsVersion by extra("37.0.0")
-val androidSourceCompatibility by extra(JavaVersion.VERSION_21)
-val androidTargetCompatibility by extra(JavaVersion.VERSION_21)
+mapOf(
+    "defaultManagerPackageName" to "top.nkbe.npatch",
+    "apiCode" to apiCode,
+    "verCode" to verCode,
+    "verName" to verName,
+    "coreVerCode" to gitCommitCount(rootDir.resolve("core"), "HEAD", fallback = 3111),
+    "coreVerName" to "v2.2-core",
+    "androidMinSdkVersion" to androidMinSdkVersion,
+    "androidTargetSdkVersion" to androidTargetSdkVersion,
+    "androidCompileSdkVersion" to androidCompileSdkVersion,
+    "androidCompileNdkVersion" to androidCompileNdkVersion,
+    "androidBuildToolsVersion" to androidBuildToolsVersion,
+    "androidSourceCompatibility" to androidSourceCompatibility,
+    "androidTargetCompatibility" to androidTargetCompatibility,
+).forEach { (k, v) -> extra[k] = v }
 
 tasks.register<Delete>("clean") {
     delete(layout.buildDirectory)
@@ -83,8 +76,7 @@ tasks.register<Delete>("clean") {
 listOf("Debug", "Release").forEach { variant ->
     tasks.register("build$variant") {
         description = "Build NPatch with $variant"
-        dependsOn(tasks.findByPath(":jar:build$variant") ?: "jar:build$variant")
-        dependsOn(tasks.findByPath(":manager:build$variant") ?: "manager:build$variant")
+        dependsOn(":jar:build$variant", ":manager:build$variant")
     }
 }
 
@@ -92,189 +84,184 @@ tasks.register("buildAll") {
     dependsOn("buildDebug", "buildRelease")
 }
 
+abstract class OptimizeAapt2ResTask : DefaultTask() {
+    @get:InputFile abstract val aapt2Executable: RegularFileProperty
+    @get:Internal abstract val archiveFile: RegularFileProperty
+    @get:Inject abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun optimize() {
+        val archive = archiveFile.get().asFile
+        if (!archive.isFile) return
+        val optimized = File(archive.parentFile, "${archive.name}.opt").apply { delete() }
+        val output = ByteArrayOutputStream()
+
+        val result = execOperations.exec {
+            commandLine(
+                aapt2Executable.get().asFile.absolutePath,
+                "optimize",
+                "--collapse-resource-names",
+                "--enable-sparse-encoding",
+                "-o", optimized.absolutePath,
+                archive.absolutePath,
+            )
+            standardOutput = output
+            errorOutput = output
+            isIgnoreExitValue = true
+        }
+        check(result.exitValue == 0) { "aapt2 optimize failed for ${archive.name}:$output" }
+        check(archive.delete() && optimized.renameTo(archive)) {
+            "Could not replace ${archive.name} with its optimized copy"
+        }
+    }
+}
+
+fun Project.envOrProp(env: String, prop: String): String? =
+    providers.environmentVariable(env).orElse(providers.gradleProperty(prop)).orNull?.takeIf { it.isNotBlank() }
+
 fun Project.configureBaseExtension() {
-    extensions.findByType(BaseExtension::class)?.run {
-        compileSdkVersion(androidCompileSdkVersion)
+    extensions.findByType(CommonExtension::class.java)?.apply {
+        compileSdk = androidCompileSdkVersion
         ndkVersion = androidCompileNdkVersion
         buildToolsVersion = androidBuildToolsVersion
 
+        val buildDirFile = layout.buildDirectory.get().asFile
+
         externalNativeBuild.cmake {
             version = "3.29.8+"
-            buildStagingDirectory = layout.buildDirectory.get().asFile
+            buildStagingDirectory = buildDirFile
         }
 
-        defaultConfig {
+        defaultConfig.apply {
             minSdk = androidMinSdkVersion
-            targetSdk = androidTargetSdkVersion
+            if (this is ApplicationDefaultConfig) {
+                targetSdk = androidTargetSdkVersion
+            }
 
-            externalNativeBuild {
-                cmake {
-                    arguments += "-DVECTOR_ROOT=${File(rootDir.absolutePath, "core")}"
-                    arguments += "-DEXTERNAL_ROOT=${File(rootDir.absolutePath, "core/external")}"
-                    arguments += "-DCORE_ROOT=${File(rootDir.absolutePath, "core/native") }"
-                    abiFilters("arm64-v8a", "x86_64")
-                    val flags = arrayOf(
-                        "-Wall",
-                        "-Qunused-arguments",
-                        "-Wno-gnu-string-literal-operator-template",
-                        "-fno-rtti",
-                        "-fvisibility=hidden",
-                        "-fvisibility-inlines-hidden",
-                        "-fno-exceptions",
-                        "-fno-stack-protector",
-                        "-fomit-frame-pointer",
-                        "-Wno-builtin-macro-redefined",
-                        "-Wno-unused-value",
-                        "-D__FILE__=__FILE_NAME__",
-                    )
-                    cppFlags("-std=c++20", *flags)
-                    cFlags("-std=c18", *flags)
-                    arguments(
+            externalNativeBuild.cmake {
+                val coreDir = rootDir.resolve("core")
+                abiFilters.addAll(listOf("arm64-v8a", "x86_64"))
+                val commonFlags = listOf(
+                    "-Wall",
+                    "-Qunused-arguments",
+                    "-Wno-gnu-string-literal-operator-template",
+                    "-fno-rtti",
+                    "-fvisibility=hidden",
+                    "-fvisibility-inlines-hidden",
+                    "-fno-exceptions",
+                    "-fno-stack-protector",
+                    "-fomit-frame-pointer",
+                    "-Wno-builtin-macro-redefined",
+                    "-Wno-unused-value",
+                    "-D__FILE__=__FILE_NAME__",
+                )
+                cppFlags.addAll(listOf("-std=c++20") + commonFlags)
+                cFlags.addAll(listOf("-std=c18") + commonFlags)
+                arguments.addAll(
+                    listOf(
+                        "-DVECTOR_ROOT=$coreDir",
+                        "-DEXTERNAL_ROOT=${coreDir.resolve("external")}",
+                        "-DCORE_ROOT=${coreDir.resolve("native")}",
                         "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                         "-DVERSION_CODE=$verCode",
                         "-DVERSION_NAME=$verName",
                     )
-                }
+                )
             }
         }
 
-        compileOptions {
-            targetCompatibility(androidTargetCompatibility)
-            sourceCompatibility(androidSourceCompatibility)
+        compileOptions.apply {
+            sourceCompatibility = androidSourceCompatibility
+            targetCompatibility = androidTargetCompatibility
         }
 
-        buildTypes {
-            named("debug") {
-                externalNativeBuild {
-                    cmake {
-                        arguments.addAll(
-                            arrayOf(
-                                "-DCMAKE_CXX_FLAGS_DEBUG=-Og",
-                                "-DCMAKE_C_FLAGS_DEBUG=-Og",
-                            )
-                        )
-                    }
-                }
-            }
-            named("release") {
-                externalNativeBuild {
-                    cmake {
-                        val flags = arrayOf(
-                            "-Wl,--exclude-libs,ALL",
-                            "-ffunction-sections",
-                            "-fdata-sections",
-                            "-Wl,--gc-sections",
-                            "-fno-unwind-tables",
-                            "-fno-asynchronous-unwind-tables",
-                            "-flto=thin",
-                            "-Wl,--thinlto-cache-policy,cache_size_bytes=300m",
-                            "-Wl,--thinlto-cache-dir=${layout.buildDirectory.get().asFile.absolutePath}/.lto-cache", 
-                        )
-                        cppFlags.addAll(flags)
-                        cFlags.addAll(flags)
-                        val configFlags = arrayOf(
-                            "-Oz",
-                            "-DNDEBUG"
-                        ).joinToString(" ")
-                        arguments.addAll(
-                            arrayOf(
-                                "-DCMAKE_CXX_FLAGS_RELEASE=$configFlags",
-                                "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=$configFlags",
-                                "-DCMAKE_C_FLAGS_RELEASE=$configFlags",
-                                "-DCMAKE_C_FLAGS_RELWITHDEBINFO=$configFlags",
-                                "-DDEBUG_SYMBOLS_PATH=${layout.buildDirectory.get().asFile.absolutePath}/symbols", 
-                            )
-                        )
-                    }
-                }
+        buildTypes.getByName("debug").apply {
+            externalNativeBuild.cmake.arguments.addAll(
+                listOf("-DCMAKE_CXX_FLAGS_DEBUG=-Og", "-DCMAKE_C_FLAGS_DEBUG=-Og")
+            )
+        }
+        buildTypes.getByName("release").apply {
+            externalNativeBuild.cmake {
+                val releaseFlags = listOf(
+                    "-Wl,--exclude-libs,ALL",
+                    "-ffunction-sections",
+                    "-fdata-sections",
+                    "-Wl,--gc-sections",
+                    "-fno-unwind-tables",
+                    "-fno-asynchronous-unwind-tables",
+                    "-flto=thin",
+                    "-Wl,--thinlto-cache-policy,cache_size_bytes=300m",
+                    "-Wl,--thinlto-cache-dir=${buildDirFile.resolve(".lto-cache").absolutePath}",
+                )
+                cppFlags.addAll(releaseFlags)
+                cFlags.addAll(releaseFlags)
+
+                val optFlags = "-Oz -DNDEBUG"
+                arguments.addAll(
+                    listOf("CXX", "C").flatMap { lang ->
+                        listOf("RELEASE", "RELWITHDEBINFO").map { config ->
+                            "-DCMAKE_${lang}_FLAGS_$config=$optFlags"
+                        }
+                    } + "-DDEBUG_SYMBOLS_PATH=${buildDirFile.resolve("symbols").absolutePath}"
+                )
             }
         }
     }
 }
 
-fun Project.configureApplicationExtension(extension: ApplicationExtension) {
-    extension.run {
+fun Project.configureApplicationExtension() {
+    extensions.configure<ApplicationExtension> {
         defaultConfig {
             versionCode = verCode
             versionName = verName
         }
 
-        val candidatePaths = listOfNotNull(
-            System.getenv("ANDROID_STORE_FILE"),
-            project.findProperty("androidStoreFile")?.toString()
-        ).filter { it.isNotBlank() }
+        val storePath = envOrProp("ANDROID_STORE_FILE", "androidStoreFile")
+        val storePwd = envOrProp("ANDROID_STORE_PASSWORD", "androidStorePassword")
+        val keyAliasStr = envOrProp("ANDROID_KEY_ALIAS", "androidKeyAlias")
+        val keyPwd = envOrProp("ANDROID_KEY_PASSWORD", "androidKeyPassword")
+        val resolvedStoreFile = storePath?.let(rootProject::file)?.takeIf { it.exists() }
 
-        val config = signingConfigs.create("config") {
-            val androidStoreFile = candidatePaths.firstOrNull { rootProject.file(it).exists() }
-                ?: candidatePaths.firstOrNull()
-            val androidStorePassword = System.getenv("ANDROID_STORE_PASSWORD")
-                ?: project.findProperty("androidStorePassword")?.toString()
-            val androidKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                ?: project.findProperty("androidKeyAlias")?.toString()
-            val androidKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-                ?: project.findProperty("androidKeyPassword")?.toString()
-
-            val storeFileObj = androidStoreFile?.let { rootProject.file(it) }
-            if (storeFileObj != null && storeFileObj.exists() && androidStorePassword != null && androidKeyAlias != null && androidKeyPassword != null) {
-                storeFile = storeFileObj
-                storePassword = androidStorePassword
-                keyAlias = androidKeyAlias
-                keyPassword = androidKeyPassword
+        val customSigning = if (resolvedStoreFile != null && storePwd != null && keyAliasStr != null && keyPwd != null) {
+            signingConfigs.create("config") {
+                storeFile = resolvedStoreFile
+                storePassword = storePwd
+                keyAlias = keyAliasStr
+                keyPassword = keyPwd
+                enableV2Signing = true
+                enableV3Signing = true
             }
-            enableV2Signing = true
-            enableV3Signing = true
-        }
-        val selectedSigningConfig = if (config.storeFile?.exists() == true) {
-            config
         } else {
-            if (candidatePaths.isNotEmpty()) {
-                logger.warn("WARNING: Custom signingConfig path(s) specified ($candidatePaths) but keystore file was not found or credentials incomplete. Falling back to debug signing config.")
+            if (storePath != null) {
+                logger.warn(
+                    "WARNING: Custom signingConfig path ($storePath) specified but keystore file was not found " +
+                        "or credentials incomplete. Falling back to debug signing config."
+                )
             }
-            signingConfigs["debug"]
+            null
         }
         buildTypes.configureEach {
-            signingConfig = selectedSigningConfig
+            signingConfig = customSigning ?: signingConfigs.getByName("debug")
         }
+
         lint {
             abortOnError = true
             checkReleaseBuilds = false
         }
     }
 
-    extensions.findByType(ApplicationAndroidComponentsExtension::class)?.let { androidComponents ->
-        val isWindows = providers.systemProperty("os.name").get().lowercase().contains("windows")
-        val aapt2Name = if (isWindows) "aapt2.exe" else "aapt2"
-        val aapt2File = File(
-            androidComponents.sdkComponents.sdkDirectory.get().asFile,
-            "build-tools/$androidBuildToolsVersion/$aapt2Name"
-        )
-        val archive = layout.buildDirectory.get().asFile.resolve(
-            "intermediates/optimized_processed_res/release/optimizeReleaseResources/resources-release-optimize.ap_"
-        )
-        val optimizeReleaseRes = tasks.register("optimizeReleaseRes") {
-            doLast {
-                if (!archive.isFile) return@doLast
-                val optimized = File(archive.parentFile, "${archive.name}.opt")
-                optimized.delete()
-                val process = ProcessBuilder(
-                    aapt2File.absolutePath,
-                    "optimize",
-                    "--collapse-resource-names",
-                    "--enable-sparse-encoding",
-                    "-o", optimized.absolutePath,
-                    archive.absolutePath,
-                ).redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().readText()
-                check(process.waitFor() == 0) { "aapt2 optimize failed for ${archive.name}: $output" }
-                archive.delete()
-                check(optimized.renameTo(archive)) { "Could not replace ${archive.name} with its optimized copy" }
+    extensions.findByType(ApplicationAndroidComponentsExtension::class.java)?.let { androidComponents ->
+        val aapt2Name = if (providers.systemProperty("os.name").get().lowercase().contains("windows")) "aapt2.exe" else "aapt2"
+        val optimizeReleaseRes = tasks.register<OptimizeAapt2ResTask>("optimizeReleaseRes") {
+            aapt2Executable = androidComponents.sdkComponents.sdkDirectory.map {
+                it.file("build-tools/$androidBuildToolsVersion/$aapt2Name")
             }
+            archiveFile = layout.buildDirectory.file(
+                "intermediates/optimized_processed_res/release/optimizeReleaseResources/resources-release-optimize.ap_"
+            )
         }
-
-        tasks.configureEach {
-            if (name == "optimizeReleaseResources") {
-                finalizedBy(optimizeReleaseRes)
-            }
+        tasks.named { it == "optimizeReleaseResources" }.configureEach {
+            finalizedBy(optimizeReleaseRes)
         }
     }
 }
@@ -282,11 +269,14 @@ fun Project.configureApplicationExtension(extension: ApplicationExtension) {
 subprojects {
     plugins.withId("com.android.application") {
         configureBaseExtension()
-        extensions.findByType(ApplicationExtension::class)?.let {
-            configureApplicationExtension(it)
-        }
+        configureApplicationExtension()
     }
     plugins.withId("com.android.library") {
         configureBaseExtension()
+    }
+    plugins.withId("org.jetbrains.kotlin.android") {
+        extensions.configure<KotlinAndroidProjectExtension> {
+            compilerOptions.jvmTarget = JvmTarget.fromTarget(androidTargetCompatibility.toString())
+        }
     }
 }
