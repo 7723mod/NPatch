@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">追加</string>
     <string name="install">インストール</string>
@@ -256,6 +256,10 @@ Android 12 以下では効果が制限されます</string>
     <string name="accessibility_clear">クリア</string>
     <string name="accessibility_sort">並び替え</string>
     <string name="accessibility_selected">選択済み</string>
+    <string name="accessibility_more_actions">その他の操作</string>
+    <string name="manage_module_active">有効</string>
+    <string name="manage_module_expand_description">説明を展開</string>
+    <string name="manage_module_collapse_description">説明を折りたたむ</string>
     <string name="settings_builtin_theme_color">内蔵テーマカラー</string>
     <string name="settings_color_cherry_blossom">桜ピンク</string>
     <string name="settings_color_default_blue">デフォルトブルー</string>

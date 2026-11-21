@@ -11,19 +11,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.blur.Backdrop
+import io.github.suqi8.coui.kmp.blur.BlendColorEntry
+import io.github.suqi8.coui.kmp.blur.BlurColors
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.ProgressiveBlur
+import io.github.suqi8.coui.kmp.blur.progressiveTextureBlur
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.textureBlur
+import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
+import io.github.suqi8.coui.kmp.shader.isRenderEffectSupported
+import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.nkbe.npatch.ui.component.liquid.rememberCombinedBackdrop
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Blur radius shared by a bar's plain blur and its progressive variant. */
 const val BarBlurRadius: Float = 25f
@@ -39,15 +40,20 @@ const val OpaqueBarTintAlpha = 0.87f
 fun rememberBlurBackdrop(
     enableBlur: Boolean,
     allowProgressive: Boolean = true,
+    allowMaterialCapture: Boolean = false,
 ): LayerBackdrop? {
+    val topBarBlurEnabled = LocalTopBarBlurEnabled.current
+    val effectiveEnableBlur = enableBlur && topBarBlurEnabled
     // The progressive mode draws a blur band even when the plain bar blur is off, so it needs the
     // same page capture. Callers that only want the page layer for another purpose can opt out.
-    val progressiveBlur = allowProgressive && LocalEnableProgressiveBlur.current &&
+    val progressiveBlur = allowProgressive && topBarBlurEnabled &&
+        LocalEnableProgressiveBlur.current && isRuntimeShaderSupported()
+    val materialCapture = allowMaterialCapture && LocalCOUIMaterialEffectEnabled.current &&
         isRuntimeShaderSupported()
-    if (!enableBlur && !progressiveBlur) return null
+    if (!effectiveEnableBlur && !progressiveBlur && !materialCapture) return null
     if (!isRenderEffectSupported()) return null
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
-    val surfaceColor = MiuixTheme.colorScheme.surface
+    val surfaceColor = COUITheme.colorScheme.backgroundWithCard
     return rememberLayerBackdrop {
         // Without a custom background the layer has to be opaque on its own. With one, the page
         // stays transparent so the wallpaper shows through, and BlurredBar adds the wallpaper
@@ -132,16 +138,17 @@ fun BlurredBar(
     progressiveGradient: ProgressiveBlur = ProgressiveBlur.Top,
     content: @Composable () -> Unit,
 ) {
+    val topBarBlurEnabled = LocalTopBarBlurEnabled.current
     val isScrolled by remember(scrollBehavior) {
         derivedStateOf {
             scrollBehavior?.state?.collapsedFraction?.let { it > 0.01f } ?: true
         }
     }
-    val effectiveBlurActive = blurActive ?: (scrollBehavior == null || isScrolled)
-    val progressiveBlur = LocalEnableProgressiveBlur.current && isRuntimeShaderSupported()
+    val effectiveBlurActive = topBarBlurEnabled && (blurActive ?: (scrollBehavior == null || isScrolled))
+    val progressiveBlur = topBarBlurEnabled && LocalEnableProgressiveBlur.current && isRuntimeShaderSupported()
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
     val cardAlpha = LocalCardBackgroundAlpha.current
-    val surfaceColor = MiuixTheme.colorScheme.surface
+    val surfaceColor = COUITheme.colorScheme.backgroundWithCard
     val blurBackdrop = rememberBackdropWithAppBackground(backdrop)
     val tintAlpha = if (hasCustomBackground) cardAlpha else OpaqueBarTintAlpha
 

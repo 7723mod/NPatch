@@ -11,7 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -37,8 +39,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import kotlinx.coroutines.launch
 import top.nkbe.npatch.R
 import top.nkbe.npatch.BuildConfig
@@ -55,24 +57,24 @@ import top.nkbe.npatch.ui.page.Route
 import top.nkbe.npatch.ui.viewmodel.manage.AppManageViewModel
 import top.nkbe.npatch.ui.viewstate.ProcessingState
 import nkbe.util.NeoPackageManager
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import io.github.suqi8.coui.kmp.basic.FloatingActionButton
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.rememberPullToRefreshState
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Folder
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.nkbe.npatch.ui.component.NPatchDialog
 import top.nkbe.npatch.ui.component.OverlayLoadingDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import java.io.IOException
 
 private const val TAG = "AppManagePage"
@@ -83,7 +85,8 @@ fun AppManageBody(
     searchQuery: String = "",
     contentPadding: PaddingValues = PaddingValues(0.dp),
     scrollBehavior: ScrollBehavior,
-    backdrop: LayerBackdrop? = null
+    backdrop: LayerBackdrop? = null,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val viewModel = viewModel<AppManageViewModel>()
     val context = LocalContext.current
@@ -177,10 +180,12 @@ fun AppManageBody(
         onRefresh = { viewModel.dispatch(AppManageViewModel.ViewAction.Refresh) },
         pullToRefreshState = pullToRefreshState,
         contentPadding = contentPadding,
+        topAppBarScrollBehavior = scrollBehavior,
         modifier = Modifier.fillMaxSize()
     ) {
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -198,14 +203,14 @@ fun AppManageBody(
                                 Spacer(Modifier.height(16.dp))
                                 Text(
                                     text = stringResource(R.string.manage_loading),
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    style = COUITheme.textStyles.bodyXL,
+                                    color = COUITheme.colorScheme.labelSecondaryVariant
                                 )
                             } else {
                                 Text(
                                     text = if (searchQuery.isNotEmpty()) stringResource(R.string.manage_no_search_results) else stringResource(R.string.manage_no_apps),
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    style = COUITheme.textStyles.bodyXL,
+                                    color = COUITheme.colorScheme.labelSecondaryVariant
                                 )
                             }
                         }
@@ -232,20 +237,23 @@ fun AppManageBody(
                     } else {
                         (currentVersion != managerVersion) || (patchConfig.managerPackageName != BuildConfig.APPLICATION_ID)
                     }
+                    val iconBitmap = NeoPackageManager.rememberAppIcon(appInfo)
 
                     Box(modifier = Modifier.fillMaxWidth()) {
                         AppItem(
                             icon = {
-                                Image(
-                                    bitmap = NeoPackageManager.getIcon(appInfo),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                                )
+                                if (iconBitmap != null) {
+                                    Image(
+                                        bitmap = iconBitmap,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                                    )
+                                }
                             },
                             label = appInfo.label,
                             packageName = appInfo.app.packageName,
                             summaryRow = {
-                                val patchColor = if (isLocal) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                val patchColor = if (isLocal) COUITheme.colorScheme.primary else COUITheme.colorScheme.labelSecondaryVariant
 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val modeLabel = if (isLocal) {
@@ -275,11 +283,12 @@ fun AppManageBody(
 
                                     if (canUpdateLoader) {
                                         Spacer(modifier = Modifier.width(6.dp))
+                                        val updateDesc = stringResource(R.string.manage_update_loader)
                                         with(LocalDensity.current) {
                                             val size = 16.sp * 1.2
                                             Icon(
                                                 imageVector = Icons.Filled.KeyboardCapslock,
-                                                contentDescription = null,
+                                                contentDescription = updateDesc,
                                                 modifier = Modifier.size(size.toDp()),
                                                 tint = patchColor
                                             )
@@ -300,8 +309,8 @@ fun AppManageBody(
                 }
             }
         }
+        }
     }
-}
 }
 
 @Composable
@@ -330,7 +339,7 @@ fun AppManageFab(
         }
     }
 
-    OverlayDialog(
+    NPatchDialog(
         title = stringResource(R.string.patch_select_dir_title),
         summary = stringResource(R.string.patch_select_dir_text),
         show = shouldSelectDirectory.value,
@@ -351,35 +360,33 @@ fun AppManageFab(
         )
     }
 
-    OverlayDialog(
+    NPatchDialog(
         title = stringResource(R.string.screen_new_patch),
         show = showNewPatchDialog.value,
         onDismissRequest = { showNewPatchDialog.value = false },
     ) {
-        Column {
-            ArrowPreference(
-                title = stringResource(R.string.patch_from_storage),
-                startAction = { NewPatchSourceIcon(MiuixIcons.Regular.Folder) },
-                onClick = {
-                    navigator.navigate(Route.NewPatch(id = ACTION_STORAGE))
-                    showNewPatchDialog.value = false
-                },
-            )
-            ArrowPreference(
-                title = stringResource(R.string.patch_from_applist),
-                startAction = { NewPatchSourceIcon(MiuixIcons.Regular.GridView) },
-                onClick = {
-                    navigator.navigate(Route.NewPatch(id = ACTION_APPLIST))
-                    showNewPatchDialog.value = false
-                },
-            )
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                text = stringResource(android.R.string.cancel),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { showNewPatchDialog.value = false },
-            )
-        }
+        ArrowPreference(
+            title = stringResource(R.string.patch_from_storage),
+            startAction = { NewPatchSourceIcon(COUIIcons.Folder) },
+            onClick = {
+                navigator.navigate(Route.NewPatch(id = ACTION_STORAGE))
+                showNewPatchDialog.value = false
+            },
+        )
+        ArrowPreference(
+            title = stringResource(R.string.patch_from_applist),
+            startAction = { NewPatchSourceIcon(COUIIcons.GridView) },
+            onClick = {
+                navigator.navigate(Route.NewPatch(id = ACTION_APPLIST))
+                showNewPatchDialog.value = false
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            text = stringResource(android.R.string.cancel),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { showNewPatchDialog.value = false },
+        )
     }
 
     val addLabel = stringResource(R.string.add)
@@ -410,7 +417,7 @@ fun AppManageFab(
         Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onPrimary
+            tint = COUITheme.colorScheme.onPrimary
         )
     }
 }
@@ -422,7 +429,7 @@ private fun NewPatchSourceIcon(imageVector: androidx.compose.ui.graphics.vector.
             imageVector = imageVector,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            tint = MiuixTheme.colorScheme.onBackground
+            tint = COUITheme.colorScheme.labelPrimary
         )
     }
 }

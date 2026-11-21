@@ -1,14 +1,14 @@
 package top.nkbe.npatch.ui.util
 
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.suqi8.coui.kmp.nav.runtime.NavChange
+import io.github.suqi8.coui.kmp.nav.transition.navGraphicsTransition
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.nav.runtime.NavChange
-import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 
 /**
  * Navigation transition used while a custom background image is active.
  *
- * Keeps the standard miuix slide/parallax, but fades the covered page out as it gets covered.
+ * Keeps the standard COUI slide/parallax, but fades the covered page out as it gets covered.
  * Since pages render transparently over the global background, this prevents the previous
  * destination from showing through once the transition has settled.
  */

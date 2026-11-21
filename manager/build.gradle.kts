@@ -8,7 +8,7 @@ val verCode: Int by rootProject.extra
 val verName: String by rootProject.extra
 val coreVerCode: Int by rootProject.extra
 val coreVerName: String by rootProject.extra
-val miuixVersion = npatch.versions.miuix.get()
+val couiVersion = npatch.versions.coui.get()
 
 fun decodeSha256Hex(value: String): ByteArray {
     require(value.length == 64) { "Manager signature digest must be 64 hex chars: $value" }
@@ -177,14 +177,14 @@ dependencies {
     implementation("me.zhanghai.android.appiconloader:appiconloader:1.5.0")
     implementation(npatch.hiddenapibypass)
 
-    // miuix
+    // COUI
     implementation(npatch.backdrop)
-    implementation("top.yukonga.miuix.kmp:miuix-blur:$miuixVersion")
-    implementation("top.yukonga.miuix.kmp:miuix-shader:$miuixVersion")
-    implementation("top.yukonga.miuix.kmp:miuix-ui:$miuixVersion")
-    implementation("top.yukonga.miuix.kmp:miuix-preference:$miuixVersion")
-    implementation("top.yukonga.miuix.kmp:miuix-icons:$miuixVersion")
-    implementation("top.yukonga.miuix.kmp:miuix-nav:$miuixVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-blur:$couiVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-shader:$couiVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-ui:$couiVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-preference:$couiVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-icons:$couiVersion")
+    implementation("io.github.suqi8.coui.kmp:coui-nav:$couiVersion")
     implementation("androidx.navigationevent:navigationevent-compose:1.1.2")
     implementation(npatch.androidx.webkit)
 

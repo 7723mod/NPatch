@@ -13,7 +13,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
@@ -39,7 +38,7 @@ import top.nkbe.npatch.ui.util.adjustLightnessArgb
 import top.nkbe.npatch.ui.util.cssColorFromArgb
 import top.nkbe.npatch.ui.util.ensureVisibleByMix
 import top.nkbe.npatch.ui.util.relativeLuminance
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import kotlin.math.abs
@@ -59,10 +58,10 @@ fun GithubMarkdown(
     val newtTextZoom = (90 * pageScale * fontScale).toInt()
 
     val scrollInterface = remember { MarkdownScrollInterface() }
-    val isDark = isSystemInDarkTheme()
+    val isDark = COUITheme.colorScheme.isDark
     val dir = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "rtl" else "ltr"
 
-    val bgArgb = MiuixTheme.colorScheme.surfaceContainer.toArgb()
+    val bgArgb = COUITheme.colorScheme.cardBackground.toArgb()
     val bgLuminance = relativeLuminance(bgArgb)
 
     fun makeVariant(delta: Float): Int {
@@ -75,9 +74,9 @@ fun GithubMarkdown(
     val bgMuted = cssColorFromArgb(makeVariant(if (bgLuminance > 0.6) -0.06f else 0.06f))
     val bgNeutralMuted = cssColorFromArgb(makeVariant(if (bgLuminance > 0.6) -0.12f else 0.12f))
     val bgAttentionMuted = cssColorFromArgb(makeVariant(-0.12f))
-    val fgDefault = cssColorFromArgb(MiuixTheme.colorScheme.onSurface.toArgb())
-    val fgMuted = cssColorFromArgb(MiuixTheme.colorScheme.onSurfaceVariantSummary.toArgb())
-    val fgLink = cssColorFromArgb(MiuixTheme.colorScheme.primary.toArgb())
+    val fgDefault = cssColorFromArgb(COUITheme.colorScheme.labelPrimary.toArgb())
+    val fgMuted = cssColorFromArgb(COUITheme.colorScheme.labelSecondaryVariant.toArgb())
+    val fgLink = cssColorFromArgb(COUITheme.colorScheme.primary.toArgb())
 
     val colorsCss =
         "https://appassets.androidplatform.net/assets/webview/${if (isDark) "colors_dark.css" else "colors_light.css"}"
@@ -235,10 +234,9 @@ fun GithubMarkdown(
                         override fun shouldOverrideUrlLoading(
                             view: WebView, request: WebResourceRequest
                         ): Boolean {
-                            val url = request.url.toString()
-                            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                            val intent = Intent(Intent.ACTION_VIEW, request.url)
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            context.startActivity(intent)
+                            runCatching { context.startActivity(intent) }
                             return true
                         }
 

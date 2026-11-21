@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,19 +33,22 @@ import top.nkbe.npatch.ui.page.newpatch.PatchOptionsBody
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
+import top.nkbe.npatch.ui.util.ProvidePageMaterialBlur
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.PatchState
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.ViewAction
 import top.nkbe.npatch.ui.page.SelectAppsResult
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.nkbe.npatch.ui.component.NPatchDialog
 import top.nkbe.npatch.ui.component.OverlayLoadingDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val ACTION_STORAGE = 0
 const val ACTION_APPLIST = 1
@@ -60,8 +62,8 @@ fun NewPatchScreen(
     val navigator = LocalNavigator.current
     val viewModel = viewModel<NewPatchViewModel>()
     val snackbarHost = LocalSnackbarHost.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop(enableBlur = true)
+    val scrollBehavior = COUIScrollBehavior()
+    val backdrop = rememberBlurBackdrop(enableBlur = true, allowMaterialCapture = true)
     val context = LocalContext.current
     val activityScope = (context as ComponentActivity).lifecycleScope
     val scope = rememberCoroutineScope()
@@ -198,12 +200,13 @@ fun NewPatchScreen(
     }
 
     // 主體 UI 結構
+    ProvidePageMaterialBlur(backdrop) {
     NPatchScaffold(
         topBar = {
             when (viewModel.patchState) {
                 PatchState.CONFIGURING -> ConfiguringTopBar(
                     scrollBehavior = scrollBehavior,
-                    backdrop = backdrop
+                    backdrop = backdrop,
                 ) {
                     scope.launch { NeoPackageManager.cleanTmpApkDir() }
                     viewModel.reset()
@@ -215,12 +218,12 @@ fun NewPatchScreen(
                 PatchState.ERROR -> NPatchTopAppBar(
                     title = viewModel.patchApp.app.packageName,
                     scrollBehavior = scrollBehavior,
-                    backdrop = backdrop
+                    backdrop = backdrop,
                 )
                 else -> NPatchTopAppBar(
                     title = "",
                     scrollBehavior = scrollBehavior,
-                    backdrop = backdrop
+                    backdrop = backdrop,
                 )
             }
         },
@@ -266,15 +269,15 @@ fun NewPatchScreen(
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.manage_loading),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = COUITheme.textStyles.bodyM,
+                                color = COUITheme.colorScheme.labelSecondaryVariant,
                             )
                         }
                     }
                 }
             }
 
-            OverlayDialog(
+            NPatchDialog(
                 title = stringResource(R.string.patch_embed_modules),
                 show = showSelectModuleDialog.value,
                 onDismissRequest = { showSelectModuleDialog.value = false },
@@ -313,7 +316,7 @@ fun NewPatchScreen(
                     NeoPackageManager.PatchedType.NONE -> "NPatch/LSPatch/FPA"
                     else -> patchedType.displayName
                 }
-                OverlayDialog(
+                NPatchDialog(
                     title = stringResource(R.string.patch_extract_original_title, typeName),
                     summary = stringResource(R.string.patch_extract_original_text, typeName),
                     show = pendingPatchedApp != null && !isExtracting,
@@ -394,7 +397,7 @@ fun NewPatchScreen(
                 lastMissingOriginalDialog = missingOriginalDialog
             }
             lastMissingOriginalDialog?.let { app ->
-                OverlayDialog(
+                NPatchDialog(
                     title = stringResource(R.string.patch_extract_original_title, app.label),
                     summary = stringResource(R.string.patch_extract_original_missing),
                     show = missingOriginalDialog != null,
@@ -430,7 +433,7 @@ fun NewPatchScreen(
                 lastPackageMismatchDialog = packageMismatchDialog
             }
             lastPackageMismatchDialog?.let { (app, mismatch) ->
-                OverlayDialog(
+                NPatchDialog(
                     title = stringResource(R.string.patch_extract_original_title, app.label),
                     summary = stringResource(R.string.patch_extract_package_mismatch, mismatch.outerPkg, mismatch.innerPkg),
                     show = packageMismatchDialog != null,
@@ -473,7 +476,7 @@ fun NewPatchScreen(
                 lastParseErrorMessage = parseErrorMessage
             }
             lastParseErrorMessage?.let { errMsg ->
-                OverlayDialog(
+                NPatchDialog(
                     title = stringResource(R.string.patch_parse_failed_title),
                     summary = errMsg,
                     show = parseErrorMessage != null,
@@ -502,7 +505,7 @@ fun NewPatchScreen(
                 lastMultiAppCandidates = multiAppCandidates
             }
             lastMultiAppCandidates?.let { candidates ->
-                OverlayDialog(
+                NPatchDialog(
                     title = stringResource(R.string.patch_select_app_from_multiple),
                     summary = stringResource(R.string.patch_select_app_from_multiple_desc),
                     show = multiAppCandidates != null,
@@ -519,7 +522,7 @@ fun NewPatchScreen(
                             .padding(vertical = 8.dp)
                     ) {
                         candidates.forEach { candidate ->
-                            top.yukonga.miuix.kmp.basic.Card(
+                            Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp),
@@ -545,15 +548,15 @@ fun NewPatchScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = candidate.label,
-                                            style = MiuixTheme.textStyles.body1,
+                                            style = COUITheme.textStyles.bodyXL,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = candidate.app.packageName,
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            style = COUITheme.textStyles.bodyM,
+                                            color = COUITheme.colorScheme.labelSecondaryVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -576,5 +579,5 @@ fun NewPatchScreen(
             }
         }
     }
-
+    }
 }

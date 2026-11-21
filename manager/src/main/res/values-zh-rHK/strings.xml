@@ -267,6 +267,10 @@ Android 13 以下效果唔完整</string>
     <string name="accessibility_clear">清除</string>
     <string name="accessibility_sort">排序</string>
     <string name="accessibility_selected">已經揀咗</string>
+    <string name="accessibility_more_actions">更多操作</string>
+    <string name="manage_module_active">已經啟用</string>
+    <string name="manage_module_expand_description">展開描述</string>
+    <string name="manage_module_collapse_description">收起描述</string>
     <string name="settings_builtin_theme_color">內置主題色</string>
     <string name="settings_color_cherry_blossom">櫻花粉</string>
     <string name="settings_color_default_blue">冷淡藍</string>

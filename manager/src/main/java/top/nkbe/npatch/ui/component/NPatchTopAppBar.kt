@@ -5,39 +5,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.basic.TopAppBar
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchState
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.nkbe.npatch.ui.util.BlurredBar
-import top.nkbe.npatch.ui.util.LocalPageBackdrop
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun NPatchTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Transparent,
-    titleColor: Color = MiuixTheme.colorScheme.onSurface,
+    titleColor: Color = COUITheme.colorScheme.labelPrimary,
     largeTitle: String = title,
-    largeTitleColor: Color = MiuixTheme.colorScheme.onSurface,
+    largeTitleColor: Color = COUITheme.colorScheme.labelPrimary,
     subtitle: String = "",
-    subtitleColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    subtitleColor: Color = COUITheme.colorScheme.labelSecondaryVariant,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: ScrollBehavior? = null,
     defaultWindowInsetsPadding: Boolean = true,
-    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
-    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
-    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    showDivider: Boolean = false,
+    titlePadding: Dp = Dp.Unspecified,
+    navigationIconPadding: Dp = Dp.Unspecified,
+    actionIconPadding: Dp = Dp.Unspecified,
+    searchState: TopAppBarSearchState? = null,
     bottomContent: @Composable () -> Unit = {},
     backdrop: LayerBackdrop? = null,
     blurVisible: Boolean? = null,
 ) {
-    val effectiveBackdrop = backdrop ?: LocalPageBackdrop.current
-    if (effectiveBackdrop != null) {
+    if (backdrop != null) {
         BlurredBar(
-            backdrop = effectiveBackdrop,
+            backdrop = backdrop,
             modifier = modifier,
             scrollBehavior = scrollBehavior,
             blurActive = blurVisible,
@@ -55,9 +55,11 @@ fun NPatchTopAppBar(
                 actions = actions,
                 scrollBehavior = scrollBehavior,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                showDivider = showDivider,
                 titlePadding = titlePadding,
                 navigationIconPadding = navigationIconPadding,
                 actionIconPadding = actionIconPadding,
+                searchState = searchState,
                 bottomContent = bottomContent,
             )
         }
@@ -75,9 +77,11 @@ fun NPatchTopAppBar(
             actions = actions,
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+            showDivider = showDivider,
             titlePadding = titlePadding,
             navigationIconPadding = navigationIconPadding,
             actionIconPadding = actionIconPadding,
+            searchState = searchState,
             bottomContent = bottomContent,
         )
     }

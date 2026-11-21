@@ -11,7 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.basic.TextFieldMode
 
 @Composable
 fun SettingsEditor(
@@ -34,6 +35,7 @@ fun SettingsEditor(
                     value = text,
                     label = label,
                     onValueChange = onValueChange,
+                    backgroundMode = TextFieldMode.Rectangle,
                     keyboardOptions = keyboardOptions,
                     modifier = Modifier
                         .fillMaxWidth()

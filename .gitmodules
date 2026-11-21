@@ -1,4 +1,4 @@
 [submodule "core"]
 	path = core
 	url = https://github.com/Nk-Be/Vector.git
-	branch = core-837
+	branch = core-881

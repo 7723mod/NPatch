@@ -1,7 +1,7 @@
 package top.nkbe.npatch.ui.page
 
+import io.github.suqi8.coui.kmp.nav.core.NavKey
 import kotlinx.serialization.Serializable
-import top.yukonga.miuix.kmp.nav.core.NavKey
 
 /**
  * Navigation3 路由定义。
@@ -16,20 +16,22 @@ sealed interface Route : NavKey {
 
     @Serializable data object About : Route
 
+    @Serializable data object ThemeSettings : Route
+
     @Serializable
     data class Welcome(
         val reviewMode: Boolean = false
     ) : Route
-    
-    @Serializable 
+
+    @Serializable
     data class NewPatch(
-        val id: Int, 
+        val id: Int,
         val data: String? = null
     ) : Route
 
-    @Serializable 
+    @Serializable
     data class SelectApps(
-        val multiSelect: Boolean, 
+        val multiSelect: Boolean,
         val initialSelected: List<String>? = null
     ) : Route
 

@@ -49,8 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
-import top.nkbe.npatch.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,34 +72,35 @@ import top.nkbe.npatch.ui.page.Route
 import top.nkbe.npatch.ui.page.SelectAppsResult
 import top.nkbe.npatch.ui.page.newpatch.sigBypassLvTitle
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
+import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.nkbe.npatch.ui.viewmodel.manage.AppManageViewModel
 import top.nkbe.npatch.ui.viewmodel.manage.ModuleManageViewModel
 import top.nkbe.npatch.ui.viewstate.ProcessingState
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Pause
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.RotateLeft
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.Update
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.BasicComponentDefaults
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.SmallTitle
+import io.github.suqi8.coui.kmp.basic.Surface
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Layers
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.icon.extended.RotateLeft
+import io.github.suqi8.coui.kmp.icon.extended.Share
+import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.icon.extended.Update
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 private const val TAG = "AppDetailScreen"
 
@@ -204,7 +204,7 @@ fun AppDetailScreen(
         }
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur = true)
 
     NPatchScaffold(
@@ -214,7 +214,7 @@ fun AppDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            MiuixIcons.Regular.Back,
+                            COUIIcons.Back,
                             contentDescription = stringResource(R.string.nav_back),
                         )
                     }
@@ -256,7 +256,7 @@ fun AppDetailScreen(
             moduleCount = withContext(Dispatchers.IO) { ConfigManager.getModulesForApp(packageName).size }
         }
 
-        val colorScheme = MiuixTheme.colorScheme
+        val colorScheme = COUITheme.colorScheme
 
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
@@ -279,7 +279,7 @@ fun AppDetailScreen(
             // 頂部卡片：圖示、名稱、套件名與狀態標籤
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = backgroundAwareCardColors(color = colorScheme.surfaceContainer),
+                colors = backgroundAwareCardColors(color = colorScheme.cardBackground),
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -300,7 +300,7 @@ fun AppDetailScreen(
                                 text = appInfo.label,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight(600),
-                                color = colorScheme.onSurface,
+                                color = colorScheme.labelPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -309,7 +309,7 @@ fun AppDetailScreen(
                                 text = appInfo.app.packageName,
                                 fontSize = 13.sp,
                                 fontFamily = FontFamily.Monospace,
-                                color = colorScheme.onSurfaceVariantSummary,
+                                color = colorScheme.labelSecondaryVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -324,7 +324,7 @@ fun AppDetailScreen(
                         }
                         DetailChip(text = modeLabel, color = colorScheme.primary)
                         if (showVersionNumber) {
-                            DetailChip(text = currentVersion.toString(), color = colorScheme.onSurfaceVariantSummary)
+                            DetailChip(text = currentVersion.toString(), color = colorScheme.labelSecondaryVariant)
                         }
                         if (canUpdateLoader) {
                             // 固定的語意色（可更新狀態），不隨主題強調色變化
@@ -345,7 +345,7 @@ fun AppDetailScreen(
                         ArrowPreference(
                             title = stringResource(R.string.manage_module_scope),
                             summary = moduleCount?.let { pluralStringResource(R.plurals.manage_module_scope_count, it, it) },
-                            startAction = { DetailIcon(MiuixIcons.Regular.Layers) },
+                            startAction = { DetailIcon(COUIIcons.Layers) },
                             onClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                                 scope.launch {
@@ -385,7 +385,7 @@ fun AppDetailScreen(
                     }
                     BasicComponent(
                         title = stringResource(R.string.manage_sigbypass_level),
-                        startAction = { DetailIcon(MiuixIcons.Regular.Info) },
+                        startAction = { DetailIcon(COUIIcons.Info) },
                         endActions = {
                             Text(
                                 text = if (patchConfig.sigBypassLevel in 0..5) {
@@ -394,20 +394,20 @@ fun AppDetailScreen(
                                     "Lv${patchConfig.sigBypassLevel}"
                                 },
                                 fontSize = 14.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
+                                color = colorScheme.labelSecondaryVariant,
                             )
                         },
                     )
                     if (canUpdateLoader) {
                         BasicComponent(
                             title = stringResource(R.string.manage_loader_version),
-                            startAction = { DetailIcon(MiuixIcons.Regular.Info) },
+                            startAction = { DetailIcon(COUIIcons.Info) },
                             endActions = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = "$currentVersion → ",
                                         fontSize = 14.sp,
-                                        color = colorScheme.onSurfaceVariantSummary,
+                                        color = colorScheme.labelSecondaryVariant,
                                     )
                                     Text(
                                         text = "$managerVersion",
@@ -432,7 +432,7 @@ fun AppDetailScreen(
                     BasicComponent(
                         title = stringResource(R.string.manage_update_loader),
                         summary = stringResource(R.string.manage_update_loader_desc, managerVersion),
-                        startAction = { DetailIcon(MiuixIcons.Regular.Update, tint = colorScheme.primary) },
+                        startAction = { DetailIcon(COUIIcons.Update, tint = colorScheme.primary) },
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                             scope.launch { viewModel.dispatch(AppManageViewModel.ViewAction.UpdateLoader(appInfo, patchConfig)) }
@@ -442,7 +442,7 @@ fun AppDetailScreen(
                 BasicComponent(
                     title = stringResource(R.string.manage_repatch),
                     summary = stringResource(R.string.manage_repatch_desc),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Refresh) },
+                    startAction = { DetailIcon(COUIIcons.Refresh) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         navigator.navigate(Route.NewPatch(id = ACTION_APPLIST, data = packageName))
@@ -452,7 +452,7 @@ fun AppDetailScreen(
                 BasicComponent(
                     title = stringResource(R.string.manage_optimize),
                     summary = stringResource(R.string.manage_optimize_desc),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Tune) },
+                    startAction = { DetailIcon(COUIIcons.Tune) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         scope.launch {
@@ -469,7 +469,7 @@ fun AppDetailScreen(
                 BasicComponent(
                     title = stringResource(R.string.manage_export_diagnostics),
                     summary = stringResource(R.string.manage_export_diagnostics_desc),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Share) },
+                    startAction = { DetailIcon(COUIIcons.Share) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         scope.launch {
@@ -506,7 +506,7 @@ fun AppDetailScreen(
                 BasicComponent(
                     title = stringResource(R.string.manage_force_stop),
                     summary = stringResource(R.string.manage_force_stop_desc),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Pause) },
+                    startAction = { DetailIcon(COUIIcons.Pause) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (ShizukuApi.isReady) {
@@ -523,7 +523,7 @@ fun AppDetailScreen(
                 BasicComponent(
                     title = stringResource(R.string.manage_force_restart),
                     summary = stringResource(R.string.manage_force_restart_desc),
-                    startAction = { DetailIcon(MiuixIcons.Regular.RotateLeft) },
+                    startAction = { DetailIcon(COUIIcons.RotateLeft) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (ShizukuApi.isReady) {
@@ -539,7 +539,7 @@ fun AppDetailScreen(
                 )
                 ArrowPreference(
                     title = stringResource(R.string.manage_app_info),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Info) },
+                    startAction = { DetailIcon(COUIIcons.Info) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         context.startActivity(
@@ -562,7 +562,7 @@ fun AppDetailScreen(
                     titleColor = BasicComponentDefaults.titleColor(color = colorScheme.error),
                     summary = stringResource(R.string.manage_uninstall_desc),
                     summaryColor = BasicComponentDefaults.summaryColor(color = colorScheme.error.copy(alpha = 0.75f)),
-                    startAction = { DetailIcon(MiuixIcons.Regular.Delete, tint = colorScheme.error) },
+                    startAction = { DetailIcon(COUIIcons.Delete, tint = colorScheme.error) },
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         val intent = Intent(Intent.ACTION_DELETE).apply {
@@ -582,7 +582,7 @@ fun AppDetailScreen(
 }
 
 @Composable
-private fun DetailIcon(imageVector: ImageVector, tint: Color = MiuixTheme.colorScheme.onBackground) {
+private fun DetailIcon(imageVector: ImageVector, tint: Color = COUITheme.colorScheme.labelPrimary) {
     Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = imageVector,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -27,28 +26,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.NavigationBar
+import io.github.suqi8.coui.kmp.basic.NavigationBarItem
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.lsposed.manager.ui.compose.repository.RepositoryScreen
+import top.nkbe.npatch.config.BottomBarStyle
 import top.nkbe.npatch.ui.component.FloatingBottomBarMode
 import top.nkbe.npatch.ui.component.FloatingGlassBottomBar
 import top.nkbe.npatch.ui.component.FloatingGlassBottomBarIcon
-import top.nkbe.npatch.ui.component.FloatingGlassBottomBarItem
 import top.nkbe.npatch.ui.component.FloatingGlassBottomBarLabel
 import top.nkbe.npatch.ui.component.NPatchScaffold
+import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
+import top.nkbe.npatch.ui.util.LocalBottomBarStyle
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
-import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBar
 import top.nkbe.npatch.ui.util.LocalFloatingGlassBottomBarBlur
+import top.nkbe.npatch.ui.util.LocalPageBackdrop
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
+import top.nkbe.npatch.ui.util.rememberBackdropWithAppBackground
+import top.nkbe.npatch.ui.util.rememberMaterialBackdropProvider
+import top.nkbe.npatch.ui.util.rememberPopupMaterialBlur
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -70,30 +86,44 @@ fun MainScreen(
     }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val useFloatingGlassBottomBar = LocalFloatingGlassBottomBar.current
+    val bottomBarStyle = LocalBottomBarStyle.current
+    val isFloatingBottomBar = bottomBarStyle.isFloating
     val useFloatingGlassBottomBarBlur = LocalFloatingGlassBottomBarBlur.current
+    val couiMaterialEnabled = LocalCOUIMaterialEffectEnabled.current
+    val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val navBarsBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val dynamicFloatingBottomBarPadding by remember(density, useFloatingGlassBottomBar, bottomBarHeightPx, navBarsBottomPadding) {
+    val dynamicFloatingBottomBarPadding by remember(density, isFloatingBottomBar, bottomBarHeightPx, navBarsBottomPadding) {
         derivedStateOf {
-            if (useFloatingGlassBottomBar && bottomBarHeightPx > 0) {
-                with(density) { bottomBarHeightPx.toDp() } + 12.dp + 8.dp + navBarsBottomPadding
-            } else if (useFloatingGlassBottomBar) {
-                64.dp + 12.dp + 8.dp + navBarsBottomPadding
+            if (isFloatingBottomBar && bottomBarHeightPx > 0) {
+                with(density) { bottomBarHeightPx.toDp() } + 16.dp + 8.dp + navBarsBottomPadding
+            } else if (isFloatingBottomBar) {
+                64.dp + 16.dp + 8.dp + navBarsBottomPadding
             } else {
                 0.dp
             }
         }
     }
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val backdrop = if (useFloatingGlassBottomBarBlur) {
+
+    // 僅在 Android 13+ 且確實需要模糊取樣時才錄製 backdrop，避免 Android 9-12 多餘離屏繪製開銷
+    val needsBackdrop = isRuntimeShaderSupported() && (
+        couiMaterialEnabled ||
+            (bottomBarStyle == BottomBarStyle.LIQUID_GLASS && useFloatingGlassBottomBarBlur)
+        )
+    val surfaceColor = COUITheme.colorScheme.backgroundWithCard
+    val rawBackdrop = if (needsBackdrop) {
         rememberLayerBackdrop {
-            drawRect(surfaceColor)
+            if (!hasCustomBackground) {
+                drawRect(surfaceColor)
+            }
             drawContent()
         }
     } else {
         null
     }
+    val effectiveBackdrop = rememberBackdropWithAppBackground(rawBackdrop)
+    val materialBackdropProvider = rememberMaterialBackdropProvider(effectiveBackdrop)
+    val popupMaterialBlur = rememberPopupMaterialBlur(effectiveBackdrop)
 
     MainScreenBackHandler(
         navigator = navigator,
@@ -117,61 +147,104 @@ fun MainScreen(
     }
 
     CompositionLocalProvider(
-        LocalFloatingBottomBarPadding provides dynamicFloatingBottomBarPadding
+        LocalFloatingBottomBarPadding provides dynamicFloatingBottomBarPadding,
+        LocalPageBackdrop provides effectiveBackdrop,
+        LocalMaterialBackdrop provides materialBackdropProvider,
+        LocalPopupMaterialBlur provides popupMaterialBlur,
     ) {
         NPatchScaffold(
             bottomBar = {
-                if (useFloatingGlassBottomBar) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                bottom = 12.dp + navBarsBottomPadding,
-                            ),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        FloatingGlassBottomBar(
-                            items = tabs,
-                            selectedIndex = { pagerState.currentPage },
-                            onSelected = { index ->
-                                onSelectedTabChange(index)
-                                scope.launch { pagerState.animateScrollToPage(index) }
-                            },
-                            backdrop = backdrop,
-                            mode = if (useFloatingGlassBottomBarBlur && backdrop != null) FloatingBottomBarMode.LiquidGlass else FloatingBottomBarMode.None,
+                when (bottomBarStyle) {
+                    BottomBarStyle.LIQUID_GLASS -> {
+                        Box(
                             modifier = Modifier
-                                .onSizeChanged { bottomBarHeightPx = it.height }
-                                .padding(horizontal = 12.dp),
-                            iconContent = { tab, index, previewSelected ->
-                                val isSelected = previewSelected || settledPage == index
-                                FloatingGlassBottomBarIcon(
-                                    selected = isSelected,
-                                    selectedIcon = tab.selectedIcon,
-                                    unselectedIcon = tab.unselectedIcon,
-                                )
-                            },
-                            labelContent = { tab, index ->
-                                val isSelected = settledPage == index
-                                FloatingGlassBottomBarLabel(
-                                    label = stringResource(tab.labelRes),
-                                    selected = isSelected,
-                                )
-                            },
-                        )
-                    }
-                } else {
-                    NavigationBar(color = backgroundAwareCardColors().color) {
-                        tabs.forEachIndexed { index, tab ->
-                            val isSelected = settledPage == index
-                            NavigationBarItem(
-                                selected = isSelected,
-                                onClick = {
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp + navBarsBottomPadding),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            FloatingGlassBottomBar(
+                                items = tabs,
+                                selectedIndex = { pagerState.currentPage },
+                                onSelected = { index ->
                                     onSelectedTabChange(index)
                                     scope.launch { pagerState.animateScrollToPage(index) }
                                 },
-                                icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                label = stringResource(tab.labelRes),
+                                backdrop = effectiveBackdrop,
+                                mode = if (useFloatingGlassBottomBarBlur && effectiveBackdrop != null) {
+                                    FloatingBottomBarMode.LiquidGlass
+                                } else {
+                                    FloatingBottomBarMode.None
+                                },
+                                modifier = Modifier
+                                    .onSizeChanged { bottomBarHeightPx = it.height }
+                                    .padding(horizontal = 12.dp),
+                                iconContent = { tab, index, previewSelected ->
+                                    val isSelected = previewSelected || settledPage == index
+                                    FloatingGlassBottomBarIcon(
+                                        selected = isSelected,
+                                        selectedIcon = tab.selectedIcon,
+                                        unselectedIcon = tab.unselectedIcon,
+                                    )
+                                },
+                                labelContent = { tab, index ->
+                                    val isSelected = settledPage == index
+                                    FloatingGlassBottomBarLabel(
+                                        label = stringResource(tab.labelRes),
+                                        selected = isSelected,
+                                    )
+                                },
                             )
+                        }
+                    }
+
+                    BottomBarStyle.COUI_FLOATING -> {
+                        FloatingNavigationBar(
+                            modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
+                            materialEffect = couiMaterialEnabled,
+                            color = backgroundAwareCardColors().color,
+                        ) {
+                            tabs.forEachIndexed { index, tab ->
+                                val isSelected = settledPage == index
+                                val tabLabel = stringResource(tab.labelRes)
+                                val selectTab = {
+                                    onSelectedTabChange(index)
+                                    scope.launch { pagerState.animateScrollToPage(index) }
+                                }
+                                FloatingNavigationBarItem(
+                                    modifier = Modifier.clearAndSetSemantics {
+                                        contentDescription = tabLabel
+                                        role = Role.Tab
+                                        selected = isSelected
+                                        if (!isSelected) {
+                                            onClick {
+                                                selectTab()
+                                                true
+                                            }
+                                        }
+                                    },
+                                    selected = isSelected,
+                                    onClick = { selectTab() },
+                                    icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                    label = tabLabel,
+                                )
+                            }
+                        }
+                    }
+
+                    BottomBarStyle.CLASSIC -> {
+                        NavigationBar(color = backgroundAwareCardColors().color) {
+                            tabs.forEachIndexed { index, tab ->
+                                val isSelected = settledPage == index
+                                NavigationBarItem(
+                                    selected = isSelected,
+                                    onClick = {
+                                        onSelectedTabChange(index)
+                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                    },
+                                    icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                    label = stringResource(tab.labelRes),
+                                )
+                            }
                         }
                     }
                 }
@@ -181,18 +254,15 @@ fun MainScreen(
                 state = pagerState,
                 modifier = Modifier
                     .then(
-                        if (useFloatingGlassBottomBar &&
-                            useFloatingGlassBottomBarBlur &&
-                            backdrop != null
-                        ) {
-                            Modifier.layerBackdrop(backdrop)
+                        if (rawBackdrop != null) {
+                            Modifier.layerBackdrop(rawBackdrop)
                         } else {
                             Modifier
                         },
                     )
-                    // Floating glass must sample page content behind itself. Applying Scaffold's
+                    // Floating bars must sample page content behind themselves. Applying Scaffold's
                     // bottom padding here clips the recorded backdrop above the navigation bar.
-                    .then(if (useFloatingGlassBottomBar) Modifier else Modifier.padding(padding))
+                    .then(if (isFloatingBottomBar) Modifier else Modifier.padding(padding))
                     .fillMaxSize(),
             ) { page ->
                 when (tabs[page]) {

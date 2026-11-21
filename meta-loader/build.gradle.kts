@@ -12,7 +12,10 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     buildTypes {
         release {
             isMinifyEnabled = true
-            proguardFiles("proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     namespace = "top.nkbe.npatch.metaloader"

@@ -44,19 +44,19 @@ import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
 import top.nkbe.npatch.ui.viewmodel.manage.AppManageViewModel
 import top.nkbe.npatch.ui.viewmodel.manage.ModuleManageViewModel
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.PressFeedbackType
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @SuppressLint("ContextCastToActivity")
 @Composable
@@ -64,7 +64,7 @@ fun HomeScreen(
     navigator: Navigator,
     onManageShortcut: (Int) -> Unit = {},
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur = true)
     var isIntentLaunched by rememberSaveable { mutableStateOf(false) }
     val activity = LocalContext.current as Activity
@@ -107,20 +107,20 @@ fun HomeScreen(
                 ),
                 overscrollEffect = null
             ) {
-            item {
-                StatusCard(onManageShortcut)
-            }
+                item {
+                    StatusCard(onManageShortcut)
+                }
 
-            item {
-                InfoCard()
-            }
+                item {
+                    InfoCard()
+                }
 
-            item {
-                SupportCard(navigator)
+                item {
+                    SupportCard(navigator)
+                }
             }
         }
     }
-}
 }
 
 private val listener: (Int, Int) -> Unit = { _, grantResult ->
@@ -145,7 +145,7 @@ private fun StatusCard(onManageShortcut: (Int) -> Unit) {
     val moduleViewModel = viewModel<ModuleManageViewModel>()
 
     val warningColor = Color(0xFFE65100)
-    val statusColor = if (isGranted) MiuixTheme.colorScheme.primary else warningColor
+    val statusColor = if (isGranted) COUITheme.colorScheme.primary else warningColor
     val cardColors = if (isGranted) {
         backgroundAwareCardColors()
     } else {
@@ -204,7 +204,7 @@ private fun StatusCard(onManageShortcut: (Int) -> Unit) {
                         text = stringResource(if (isGranted) R.string.shizuku_available else R.string.shizuku_unavailable),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isGranted) MiuixTheme.colorScheme.onSurface else statusColor,
+                        color = if (isGranted) COUITheme.colorScheme.labelPrimary else statusColor,
                     )
                     Text(
                         text = if (isGranted) {
@@ -214,9 +214,9 @@ private fun StatusCard(onManageShortcut: (Int) -> Unit) {
                         },
                         fontSize = 13.sp,
                         color = if (isGranted) {
-                            MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            COUITheme.colorScheme.labelSecondaryVariant
                         } else {
-                            MiuixTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                            COUITheme.colorScheme.labelPrimary.copy(alpha = 0.85f)
                         },
                     )
                 }
@@ -224,7 +224,7 @@ private fun StatusCard(onManageShortcut: (Int) -> Unit) {
                 if (!isGranted && ShizukuApi.isBinderAvailable) {
                     Spacer(Modifier.width(8.dp))
                     Icon(
-                        imageVector = MiuixIcons.Regular.Back,
+                        imageVector = COUIIcons.Back,
                         contentDescription = null,
                         tint = statusColor.copy(alpha = 0.7f),
                         modifier = Modifier
@@ -279,19 +279,19 @@ private fun CountCard(
                     text = title,
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
                 Text(
                     text = count.toString(),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = COUITheme.colorScheme.labelPrimary,
                 )
             }
             Icon(
-                imageVector = MiuixIcons.Regular.Back,
+                imageVector = COUIIcons.Back,
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                tint = COUITheme.colorScheme.labelPrimary.copy(alpha = 0.4f),
                 modifier = Modifier
                     .graphicsLayer(rotationZ = 180f)
                     .size(18.dp),
@@ -305,14 +305,14 @@ private fun InfoText(title: String, content: String, bottomPadding: Dp = 10.dp) 
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(
             text = title,
-            fontSize = MiuixTheme.textStyles.headline1.fontSize,
-            color = MiuixTheme.colorScheme.onSurface,
+            fontSize = COUITheme.textStyles.headlineXS.fontSize,
+            color = COUITheme.colorScheme.labelPrimary,
             fontWeight = FontWeight.Medium
         )
         Text(
             text = content,
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            fontSize = COUITheme.textStyles.bodyM.fontSize,
+            color = COUITheme.colorScheme.labelSecondaryVariant,
             modifier = Modifier.padding(top = 2.dp, bottom = bottomPadding)
         )
     }
@@ -414,7 +414,7 @@ private fun SupportCard(navigator: Navigator) {
                         Icons.Outlined.Info,
                         modifier = Modifier.padding(end = 6.dp),
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onBackground
+                        tint = COUITheme.colorScheme.labelPrimary
                     )
                 },
                 onClick = {

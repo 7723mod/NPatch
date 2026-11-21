@@ -52,21 +52,21 @@ import top.nkbe.npatch.ui.util.lastItemIndex
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.PatchState
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel.ViewAction
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.SmallTitle
+import io.github.suqi8.coui.kmp.basic.SnackbarResult
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.nkbe.npatch.ui.component.NPatchDialog
 import top.nkbe.npatch.ui.component.OverlayLoadingDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private const val TAG = "NewPatchPage"
 
@@ -122,7 +122,7 @@ fun DoPatchBody(
                             Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
                         contentDescription = null,
                         tint = if (viewModel.patchState == PatchState.FINISHED)
-                            MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error,
+                            COUITheme.colorScheme.primary else COUITheme.colorScheme.error,
                         modifier = Modifier.size(32.dp)
                     )
                     Column {
@@ -131,12 +131,12 @@ fun DoPatchBody(
                                 stringResource(R.string.patch_start) + " ✓"
                             else
                                 stringResource(R.string.copy_error),
-                            style = MiuixTheme.textStyles.headline1,
+                            style = COUITheme.textStyles.headlineXS,
                         )
                         Text(
                             text = viewModel.patchApp.app.packageName,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                     }
                 }
@@ -153,7 +153,7 @@ fun DoPatchBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                colors = backgroundAwareCardColors(MiuixTheme.colorScheme.surfaceVariant),
+                colors = backgroundAwareCardColors(COUITheme.colorScheme.card),
             ) {
                 Row(
                     modifier = Modifier
@@ -166,12 +166,12 @@ fun DoPatchBody(
                     Column {
                         Text(
                             text = stringResource(R.string.patch_start) + "…",
-                            style = MiuixTheme.textStyles.headline1,
+                            style = COUITheme.textStyles.headlineXS,
                         )
                         Text(
                             text = viewModel.patchApp.app.packageName,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                     }
                 }
@@ -199,7 +199,7 @@ fun DoPatchBody(
             colors = backgroundAwareCardColors(),
         ) {
             ShimmerAnimation(enabled = viewModel.patchState == PatchState.PATCHING) {
-                ProvideTextStyle(MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace)) {
+                ProvideTextStyle(COUITheme.textStyles.bodyS.copy(fontFamily = FontFamily.Monospace)) {
                     val scrollState = rememberLazyListState()
                     LazyColumn(
                         state = scrollState,
@@ -222,7 +222,7 @@ fun DoPatchBody(
                                 )
                                 Log.ERROR -> Text(
                                     text = line,
-                                    color = MiuixTheme.colorScheme.error,
+                                    color = COUITheme.colorScheme.error,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
@@ -353,7 +353,7 @@ fun UninstallConfirmationDialog(
     onConfirm: () -> Unit,
     onIgnoreAndInstall: () -> Unit,
 ) {
-    OverlayDialog(
+    NPatchDialog(
         title = stringResource(R.string.uninstall),
         summary = stringResource(R.string.patch_uninstall_text),
         show = show,

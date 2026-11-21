@@ -54,19 +54,18 @@ import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.backgroundAwareColor
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 private data class AboutLink(
     val title: String,
@@ -80,7 +79,7 @@ private data class AboutLink(
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur = true)
     NPatchScaffold(
         topBar = {
@@ -89,9 +88,9 @@ fun AboutScreen(onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Regular.Back,
+                            imageVector = COUIIcons.Back,
                             contentDescription = stringResource(R.string.nav_back),
-                            tint = MiuixTheme.colorScheme.onSurface
+                            tint = COUITheme.colorScheme.labelPrimary
                         )
                     }
                 },
@@ -116,34 +115,34 @@ fun AboutScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 overscrollEffect = null
             ) {
-            item {
-                ModuleIntroCard(onWebsiteClick = { context.openUri(ABOUT_WEBSITE_URL) })
-            }
+                item {
+                    ModuleIntroCard(onWebsiteClick = { context.openUri(ABOUT_WEBSITE_URL) })
+                }
 
-            item {
-                AuthorCard(
-                    onClick = { context.openUri(AUTHOR_GITHUB_URL) }
-                )
-            }
+                item {
+                    AuthorCard(
+                        onClick = { context.openUri(AUTHOR_GITHUB_URL) }
+                    )
+                }
 
-            item {
-                DisclaimerCard()
-            }
+                item {
+                    DisclaimerCard()
+                }
 
-            item {
-                LinksCard(
-                    onLinkClick = context::openUri
-                )
-            }
+                item {
+                    LinksCard(
+                        onLinkClick = context::openUri
+                    )
+                }
 
-            item {
-                AcknowledgmentsCard(
-                    onLinkClick = context::openUri
-                )
+                item {
+                    AcknowledgmentsCard(
+                        onLinkClick = context::openUri
+                    )
+                }
             }
         }
     }
-}
 }
 
 @Composable
@@ -171,7 +170,7 @@ private fun ModuleIntroCard(onWebsiteClick: () -> Unit) {
                 text = "NPatch",
                 fontSize = 30.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.primary,
+                color = COUITheme.colorScheme.primary,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(10.dp))
@@ -182,15 +181,15 @@ private fun ModuleIntroCard(onWebsiteClick: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.home_description),
-                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = COUITheme.textStyles.bodyM.fontSize,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(MiuixTheme.colorScheme.primary)
+                    .background(COUITheme.colorScheme.primary)
                     .clickable(onClick = onWebsiteClick)
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -199,14 +198,14 @@ private fun ModuleIntroCard(onWebsiteClick: () -> Unit) {
                     imageVector = Icons.Outlined.Public,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MiuixTheme.colorScheme.onPrimary
+                    tint = COUITheme.colorScheme.onPrimary
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = ABOUT_WEBSITE_LABEL,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onPrimary
+                    color = COUITheme.colorScheme.onPrimary
                 )
             }
         }
@@ -219,10 +218,10 @@ private fun InfoChip(text: String) {
         text = text,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
-        color = MiuixTheme.colorScheme.onPrimaryContainer,
+        color = COUITheme.colorScheme.labelOnColor,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(backgroundAwareColor(MiuixTheme.colorScheme.primaryContainer))
+            .background(backgroundAwareColor(COUITheme.colorScheme.containerTheme))
             .padding(horizontal = 12.dp, vertical = 4.dp)
     )
 }
@@ -271,8 +270,8 @@ private fun DisclaimerCard() {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.about_disclaimer_body),
-                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = COUITheme.textStyles.bodyM.fontSize,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
                 textAlign = TextAlign.Start
             )
         }
@@ -350,14 +349,14 @@ private fun AboutSectionHeader(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.primary
+            tint = COUITheme.colorScheme.primary
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = title,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
-            color = MiuixTheme.colorScheme.onSurface
+            color = COUITheme.colorScheme.labelPrimary
         )
     }
 }
@@ -369,7 +368,7 @@ private fun LinkIcon(link: AboutLink) {
             .padding(end = 12.dp)
             .size(42.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(backgroundAwareColor(MiuixTheme.colorScheme.primaryContainer)),
+            .background(backgroundAwareColor(COUITheme.colorScheme.containerTheme)),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -396,7 +395,7 @@ private fun LinkIcon(link: AboutLink) {
                     imageVector = link.icon,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    tint = MiuixTheme.colorScheme.onPrimaryContainer
+                    tint = COUITheme.colorScheme.labelOnColor
                 )
             }
         }

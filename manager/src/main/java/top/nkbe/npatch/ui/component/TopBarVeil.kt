@@ -7,20 +7,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.blur.Backdrop
+import io.github.suqi8.coui.kmp.blur.ProgressiveBlur
+import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
 import top.nkbe.npatch.ui.util.LocalCardBackgroundAlpha
 import top.nkbe.npatch.ui.util.LocalEnableProgressiveBlur
+import top.nkbe.npatch.ui.util.LocalTopBarBlurEnabled
 import top.nkbe.npatch.ui.util.OpaqueBarTintAlpha
 import top.nkbe.npatch.ui.util.rememberProgressiveBarBlurModifier
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
 
 /**
  * The backdrop treatment behind a transparent top bar.
  *
  * With [LocalEnableProgressiveBlur] on, the bar draws a progressive blur band that is strongest
- * at the screen edge when [blurBackdrop] is supplied. The Miuix shell top bar already draws the
+ * at the screen edge when [blurBackdrop] is supplied. The COUI shell top bar already draws the
  * band inside [top.nkbe.npatch.ui.util.BlurredBar], so passing null leaves the box transparent.
  *
  * Otherwise this is a soft scrim while a custom background is active. It keeps the bar and its
@@ -33,7 +34,9 @@ fun TopBarVeil(
     content: @Composable () -> Unit,
 ) {
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
-    val progressiveBlur = LocalEnableProgressiveBlur.current && isRuntimeShaderSupported()
+    val progressiveBlur = LocalTopBarBlurEnabled.current &&
+        LocalEnableProgressiveBlur.current &&
+        isRuntimeShaderSupported()
     val modifier = when {
         progressiveBlur && blurBackdrop != null -> rememberProgressiveBarBlurModifier(
             backdrop = blurBackdrop,

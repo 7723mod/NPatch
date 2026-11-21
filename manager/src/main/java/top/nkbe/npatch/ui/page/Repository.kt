@@ -10,15 +10,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import top.nkbe.npatch.R
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.page.Navigator
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 倉庫頁面（佔位實現）
@@ -27,14 +27,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun RepositoryScreen(
     navigator: Navigator,
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur = true)
 
     NPatchScaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             NPatchTopAppBar(
-                title = stringResource(R.string.screen_repo),
+                title = stringResource(R.string.module_repo),
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
             )
@@ -54,8 +54,8 @@ fun RepositoryScreen(
             ) {
                 Text(
                     text = stringResource(R.string.list_empty),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
             }
         }

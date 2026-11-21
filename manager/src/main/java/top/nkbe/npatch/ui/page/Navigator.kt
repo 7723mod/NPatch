@@ -3,7 +3,7 @@ package top.nkbe.npatch.ui.page
 import androidx.compose.runtime.compositionLocalOf
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
-import top.yukonga.miuix.kmp.nav.core.NavKey
+import io.github.suqi8.coui.kmp.nav.core.NavKey
 
 /**
  * 导航辅助类，管理返回栈和结果通道。

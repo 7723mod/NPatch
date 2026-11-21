@@ -8,16 +8,16 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.basic.FabPosition
+import io.github.suqi8.coui.kmp.basic.Scaffold as COUIScaffold
+import io.github.suqi8.coui.kmp.basic.ToolbarPosition
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.COUIPopupUtils.Companion.COUIPopupHost
 import top.nkbe.npatch.ui.util.LocalBackgroundImagePath
-import top.yukonga.miuix.kmp.basic.FabPosition
-import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
-import top.yukonga.miuix.kmp.basic.ToolbarPosition
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 /**
- * A wrapper around Miuix Scaffold that mirrors SukiSU-Ultra's AppScaffold:
- * - Uses surface color when no custom background is active, transparent when one is active.
+ * A wrapper around COUI Scaffold that mirrors SukiSU-Ultra's AppScaffold:
+ * - Uses backgroundWithCard color when no custom background is active, transparent when one is active.
  * - Wraps topBar in [TopBarVeil].
  * - Directly forwards content without wrapping in extra capture layers.
  */
@@ -31,7 +31,7 @@ fun NPatchScaffold(
     floatingToolbar: @Composable () -> Unit = {},
     floatingToolbarPosition: ToolbarPosition = ToolbarPosition.BottomCenter,
     snackbarHost: @Composable () -> Unit = {},
-    popupHost: @Composable () -> Unit = { MiuixPopupHost() },
+    popupHost: @Composable () -> Unit = { COUIPopupHost() },
     containerColor: Color = Color.Unspecified,
     contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     content: @Composable (PaddingValues) -> Unit,
@@ -39,11 +39,11 @@ fun NPatchScaffold(
     val resolvedContainerColor = when {
         containerColor != Color.Unspecified -> containerColor
         LocalBackgroundImagePath.current.isNotEmpty() -> Color.Transparent
-        else -> MiuixTheme.colorScheme.surface
+        else -> COUITheme.colorScheme.backgroundWithCard
     }
-    MiuixScaffold(
+    COUIScaffold(
         modifier = modifier,
-        topBar = { TopBarVeil(MiuixTheme.colorScheme.surface) { topBar() } },
+        topBar = { TopBarVeil(COUITheme.colorScheme.backgroundWithCard) { topBar() } },
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,

@@ -4,13 +4,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeColorSpec
+import io.github.suqi8.coui.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle
 import top.nkbe.npatch.config.DEFAULT_CUSTOM_COLOR
 import top.nkbe.npatch.config.DEFAULT_PALETTE_STYLE
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 /** Falls back to the default style rather than crashing on a value from an older/newer app version. */
 private fun resolvePaletteStyle(name: String): ThemePaletteStyle =
@@ -30,21 +30,22 @@ fun LSPTheme(
         val resolvedSpec = if (useColorSpec2025) ThemeColorSpec.Spec2025 else ThemeColorSpec.Spec2021
         if (useMonet) {
             ThemeController(
-                ColorSchemeMode.MonetSystem,
+                colorSchemeMode = ColorSchemeMode.MonetSystem,
                 paletteStyle = resolvedStyle,
                 colorSpec = resolvedSpec,
+                isDark = isDarkTheme,
             )
         } else {
             ThemeController(
-                if (isDarkTheme) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+                colorSchemeMode = if (isDarkTheme) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
                 keyColor = Color(customColor),
                 paletteStyle = resolvedStyle,
                 colorSpec = resolvedSpec,
             )
         }
     }
-    MiuixTheme(
+    COUITheme(
         controller = controller,
-        content = content
+        content = content,
     )
 }

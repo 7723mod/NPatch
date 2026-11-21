@@ -10,8 +10,11 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Parcelable
 import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -261,17 +264,48 @@ object NeoPackageManager {
         }
     }
 
+    private val iconLoadDispatcher by lazy {
+        Dispatchers.IO.limitedParallelism(2)
+    }
+
     fun getIcon(appInfo: AppInfo): ImageBitmap =
         appIcon[appInfo.app.packageName] ?: loadIconBitmap(appInfo.app).also {
             appIcon[appInfo.app.packageName] = it
         }
+
+    fun peekIcon(appInfo: AppInfo): ImageBitmap? = appIcon[appInfo.app.packageName]
+
+    suspend fun loadIconAsync(appInfo: AppInfo): ImageBitmap {
+        appIcon[appInfo.app.packageName]?.let { return it }
+        return withContext(iconLoadDispatcher) {
+            appIcon[appInfo.app.packageName] ?: loadIconBitmap(appInfo.app).also {
+                appIcon[appInfo.app.packageName] = it
+            }
+        }
+    }
+
+    @Composable
+    fun rememberAppIcon(appInfo: AppInfo): ImageBitmap? {
+        val pkg = appInfo.app.packageName
+        var icon by remember(pkg, appInfo.versionCode) { mutableStateOf(appIcon[pkg]) }
+        if (icon == null) {
+            LaunchedEffect(pkg, appInfo.versionCode) {
+                icon = loadIconAsync(appInfo)
+            }
+        }
+        return icon
+    }
 
     fun clearMemoryCache() {
         appIcon.clear()
     }
 
     private fun loadIconBitmap(appInfo: ApplicationInfo): ImageBitmap =
-        runCatching { iconLoader.loadIcon(appInfo).asImageBitmap() }.getOrElse {
+        runCatching {
+            synchronized(iconLoader) {
+                iconLoader.loadIcon(appInfo)
+            }.asImageBitmap()
+        }.getOrElse {
             Log.w(TAG, "Failed to load icon for ${appInfo.packageName}", it)
             Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
         }

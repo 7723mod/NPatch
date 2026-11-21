@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import top.nkbe.npatch.ui.component.liquid.InnerShadow
@@ -82,17 +82,17 @@ import top.nkbe.npatch.ui.component.liquid.rememberCombinedBackdrop
 import top.nkbe.npatch.ui.component.liquid.vibrancy
 import top.nkbe.npatch.ui.component.miuix.animation.DampedDragAnimation
 import top.nkbe.npatch.ui.component.miuix.animation.InteractiveHighlight
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.BloomStroke
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
-import top.yukonga.miuix.kmp.blur.highlight.LightPosition
-import top.yukonga.miuix.kmp.blur.highlight.LightSource
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.sensor.DeviceTilt
-import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
+import io.github.suqi8.coui.kmp.blur.Backdrop
+import io.github.suqi8.coui.kmp.blur.blur
+import io.github.suqi8.coui.kmp.blur.drawBackdrop
+import io.github.suqi8.coui.kmp.blur.highlight.BloomStroke
+import io.github.suqi8.coui.kmp.blur.highlight.Highlight
+import io.github.suqi8.coui.kmp.blur.highlight.LightPosition
+import io.github.suqi8.coui.kmp.blur.highlight.LightSource
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.sensor.DeviceTilt
+import io.github.suqi8.coui.kmp.blur.sensor.rememberDeviceTilt
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -114,9 +114,9 @@ class FloatingBottomBarColors(
 object FloatingBottomBarDefaults {
     @Composable
     fun colors(
-        containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
-        indicatorColor: Color = MiuixTheme.colorScheme.primary,
-        contentColor: Color = MiuixTheme.colorScheme.onSurface,
+        containerColor: Color = COUITheme.colorScheme.cardBackground,
+        indicatorColor: Color = COUITheme.colorScheme.primary,
+        contentColor: Color = COUITheme.colorScheme.labelPrimary,
         activeContentColor: Color = indicatorColor
     ): FloatingBottomBarColors = FloatingBottomBarColors(
         containerColor = containerColor,
@@ -691,11 +691,11 @@ fun FloatingGlassBottomBarIcon(
     val tint = if (localColor != Color.Unspecified) {
         localColor
     } else if (selected) {
-        MiuixTheme.colorScheme.primary
+        COUITheme.colorScheme.primary
     } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
+        COUITheme.colorScheme.labelSecondaryVariant
     }
-    top.yukonga.miuix.kmp.basic.Icon(
+    io.github.suqi8.coui.kmp.basic.Icon(
         imageVector = imageVector,
         contentDescription = contentDescription,
         tint = tint
@@ -712,11 +712,11 @@ fun FloatingGlassBottomBarIcon(
     val tint = if (localColor != Color.Unspecified) {
         localColor
     } else if (selected) {
-        MiuixTheme.colorScheme.primary
+        COUITheme.colorScheme.primary
     } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
+        COUITheme.colorScheme.labelSecondaryVariant
     }
-    top.yukonga.miuix.kmp.basic.Icon(
+    io.github.suqi8.coui.kmp.basic.Icon(
         imageVector = if (selected) selectedIcon else unselectedIcon,
         contentDescription = null,
         tint = tint
@@ -732,11 +732,11 @@ fun FloatingGlassBottomBarLabel(
     val textColor = if (localColor != Color.Unspecified) {
         localColor
     } else if (selected) {
-        MiuixTheme.colorScheme.primary
+        COUITheme.colorScheme.primary
     } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
+        COUITheme.colorScheme.labelSecondaryVariant
     }
-    top.yukonga.miuix.kmp.basic.Text(
+    io.github.suqi8.coui.kmp.basic.Text(
         text = label,
         fontSize = 11.sp,
         lineHeight = 14.sp,

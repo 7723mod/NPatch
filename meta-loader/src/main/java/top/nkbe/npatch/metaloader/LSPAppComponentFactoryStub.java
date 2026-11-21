@@ -93,16 +93,7 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         int sigBypassLevel = readConfig(loader);
         hideLibs = hideLibs && sigBypassLevel > Constants.SIGBYPASS_NONE;
 
-        Class<?> runtimeClass = Class.forName("dalvik.system.VMRuntime");
-        Method getRuntime = runtimeClass.getDeclaredMethod("getRuntime");
-        Method instructionSet = runtimeClass.getDeclaredMethod("vmInstructionSet");
-        getRuntime.setAccessible(true);
-        instructionSet.setAccessible(true);
-        String instruction = (String) instructionSet.invoke(getRuntime.invoke(null));
-        String abi = ABI_BY_INSTRUCTION_SET.get(instruction);
-        if (abi == null) {
-            throw new IOException("Unsupported instruction set: " + instruction);
-        }
+        String abi = resolveAbi();
 
         try (InputStream input = requireResource(loader, Constants.LOADER_DEX_ASSET_PATH);
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -156,6 +147,32 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
                 }
             }
         }
+    }
+
+    private static String resolveAbi() throws IOException {
+        String instruction = null;
+        try {
+            Class<?> runtimeClass = Class.forName("dalvik.system.VMRuntime");
+            Method getRuntime = runtimeClass.getDeclaredMethod("getRuntime");
+            Method instructionSet = runtimeClass.getDeclaredMethod("vmInstructionSet");
+            getRuntime.setAccessible(true);
+            instructionSet.setAccessible(true);
+            instruction = (String) instructionSet.invoke(getRuntime.invoke(null));
+            String abi = ABI_BY_INSTRUCTION_SET.get(instruction);
+            if (abi != null) {
+                return abi;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to query VMRuntime.vmInstructionSet, falling back to Build ABIs", t);
+        }
+        if (Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS != null) {
+            for (String candidate : Build.SUPPORTED_64_BIT_ABIS) {
+                if ("arm64-v8a".equals(candidate) || "x86_64".equals(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        throw new IOException("Unsupported instruction set: " + instruction);
     }
 
     /**
@@ -318,10 +335,31 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         try {
             Method method = ActivityThread.class.getDeclaredMethod("currentPackageName");
             method.setAccessible(true);
-            return (String) method.invoke(null);
+            String pkg = (String) method.invoke(null);
+            if (pkg != null && !pkg.isEmpty()) {
+                return pkg;
+            }
         } catch (Throwable ignored) {
-            return null;
         }
+        try {
+            String pkg = (String) HiddenApiBypass.invoke(
+                    ActivityThread.class,
+                    null,
+                    "currentPackageName"
+            );
+            if (pkg != null && !pkg.isEmpty()) {
+                return pkg;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Application application = ActivityThread.currentApplication();
+            if (application != null) {
+                return application.getPackageName();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static String resolveDataDir(String packageName, int userId) {

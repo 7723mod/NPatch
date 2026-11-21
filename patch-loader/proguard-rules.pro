@@ -1,4 +1,8 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-obfuscationdictionary ../proguard/obfuscation-dictionary.txt
+-classobfuscationdictionary ../proguard/obfuscation-dictionary.txt
+-packageobfuscationdictionary ../proguard/obfuscation-dictionary.txt
+-repackageclasses 'top.nkbe.npatch.loader.internal'
 -allowaccessmodification
 -renamesourcefileattribute SourceFile
 
@@ -6,6 +10,10 @@
 -keep class top.nkbe.npatch.loader.LSPApplication {
     public static void onLoad();
 }
+
+# HiddenApiBypass inspects ART internal class/method layouts via Unsafe offsets.
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-dontwarn org.lsposed.hiddenapibypass.**
 
 # Gson serializes/deserializes these by field name across patcher, manager and loader.
 -keep class top.nkbe.npatch.share.PatchConfig { *; }
