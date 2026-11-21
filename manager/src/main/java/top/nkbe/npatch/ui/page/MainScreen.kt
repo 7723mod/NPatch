@@ -149,7 +149,6 @@ fun MainScreen(
     CompositionLocalProvider(
         LocalFloatingBottomBarPadding provides dynamicFloatingBottomBarPadding,
         LocalPageBackdrop provides effectiveBackdrop,
-        LocalMaterialBackdrop provides materialBackdropProvider,
         LocalPopupMaterialBlur provides popupMaterialBlur,
     ) {
         NPatchScaffold(
@@ -198,35 +197,39 @@ fun MainScreen(
                     }
 
                     BottomBarStyle.COUI_FLOATING -> {
-                        FloatingNavigationBar(
-                            modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
-                            materialEffect = couiMaterialEnabled,
-                            color = backgroundAwareCardColors().color,
+                        CompositionLocalProvider(
+                            LocalMaterialBackdrop provides materialBackdropProvider,
                         ) {
-                            tabs.forEachIndexed { index, tab ->
-                                val isSelected = settledPage == index
-                                val tabLabel = stringResource(tab.labelRes)
-                                val selectTab = {
-                                    onSelectedTabChange(index)
-                                    scope.launch { pagerState.animateScrollToPage(index) }
-                                }
-                                FloatingNavigationBarItem(
-                                    modifier = Modifier.clearAndSetSemantics {
-                                        contentDescription = tabLabel
-                                        role = Role.Tab
-                                        selected = isSelected
-                                        if (!isSelected) {
-                                            onClick {
-                                                selectTab()
-                                                true
+                            FloatingNavigationBar(
+                                modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
+                                materialEffect = couiMaterialEnabled,
+                                color = backgroundAwareCardColors().color,
+                            ) {
+                                tabs.forEachIndexed { index, tab ->
+                                    val isSelected = settledPage == index
+                                    val tabLabel = stringResource(tab.labelRes)
+                                    val selectTab = {
+                                        onSelectedTabChange(index)
+                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                    }
+                                    FloatingNavigationBarItem(
+                                        modifier = Modifier.clearAndSetSemantics {
+                                            contentDescription = tabLabel
+                                            role = Role.Tab
+                                            selected = isSelected
+                                            if (!isSelected) {
+                                                onClick {
+                                                    selectTab()
+                                                    true
+                                                }
                                             }
-                                        }
-                                    },
-                                    selected = isSelected,
-                                    onClick = { selectTab() },
-                                    icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                    label = tabLabel,
-                                )
+                                        },
+                                        selected = isSelected,
+                                        onClick = { selectTab() },
+                                        icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                        label = tabLabel,
+                                    )
+                                }
                             }
                         }
                     }

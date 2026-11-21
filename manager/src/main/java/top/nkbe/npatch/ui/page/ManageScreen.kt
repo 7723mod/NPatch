@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import io.github.suqi8.coui.kmp.basic.SegmentButton
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
 import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import nkbe.util.ShizukuApi
 import top.nkbe.npatch.R
 import top.nkbe.npatch.ui.component.NPatchScaffold
@@ -40,7 +42,9 @@ import top.nkbe.npatch.ui.page.manage.AppManageFab
 import top.nkbe.npatch.ui.page.manage.ModuleManageBody
 import top.nkbe.npatch.ui.util.LocalBottomBarStyle
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
+import top.nkbe.npatch.ui.util.rememberBackdropWithAppBackground
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.nkbe.npatch.ui.util.rememberMaterialBackdropProvider
 import top.nkbe.npatch.ui.viewmodel.manage.ModuleManageViewModel
 
 @Composable
@@ -65,7 +69,9 @@ fun ManageScreen(
     val manageSearchLabel = stringResource(R.string.manage_search)
     val cancelLabel = stringResource(android.R.string.cancel)
     val moduleManageViewModel = viewModel<ModuleManageViewModel>()
-    val backdrop = rememberBlurBackdrop(enableBlur = true)
+    val backdrop = rememberBlurBackdrop(enableBlur = true, allowMaterialCapture = true)
+    val effectiveBackdrop = rememberBackdropWithAppBackground(backdrop)
+    val manageMaterialBackdrop = rememberMaterialBackdropProvider(effectiveBackdrop)
     val floatingBottomBarPadding = LocalFloatingBottomBarPadding.current
 
     val isMainRoot = navigator.current() is Route.Main && navigator.backStackSize() == 1
@@ -103,50 +109,54 @@ fun ManageScreen(
 
     NPatchScaffold(
         topBar = {
-            NPatchTopAppBar(
-                title = stringResource(R.string.screen_manage),
-                scrollBehavior = scrollBehavior,
-                searchState = searchState,
-                backdrop = backdrop,
-                blurVisible = if (searching) true else null,
-                bottomContent = {
-                    Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                        TopAppBarSearchBar(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            expanded = searching,
-                            onExpandedChange = {
-                                searching = it
-                                if (!it) searchQuery = ""
-                            },
-                            cancelText = cancelLabel,
-                            label = manageSearchLabel,
-                        )
-                        SegmentButton(
-                            items = tabTitles,
-                            selectedIndex = safeSelectedPage,
-                            onSelectedIndexChange = onSelectedPageChange,
-                            materialEffect = couiMaterialEnabled,
-                            responsiveWidthEnabled = false,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(top = 6.dp),
-                        )
-                    }
-                },
-            )
+            CompositionLocalProvider(LocalMaterialBackdrop provides manageMaterialBackdrop) {
+                NPatchTopAppBar(
+                    title = stringResource(R.string.screen_manage),
+                    scrollBehavior = scrollBehavior,
+                    searchState = searchState,
+                    backdrop = backdrop,
+                    blurVisible = if (searching) true else null,
+                    bottomContent = {
+                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
+                            TopAppBarSearchBar(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                expanded = searching,
+                                onExpandedChange = {
+                                    searching = it
+                                    if (!it) searchQuery = ""
+                                },
+                                cancelText = cancelLabel,
+                                label = manageSearchLabel,
+                            )
+                            SegmentButton(
+                                items = tabTitles,
+                                selectedIndex = safeSelectedPage,
+                                onSelectedIndexChange = onSelectedPageChange,
+                                materialEffect = couiMaterialEnabled,
+                                responsiveWidthEnabled = false,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .padding(top = 6.dp),
+                            )
+                        }
+                    },
+                )
+            }
         },
         floatingActionButton = {
             if (safeSelectedPage == 0 && !searching) {
-                AppManageFab(
-                    navigator = navigator,
-                    modifier = if (isFloatingBottomBar) {
-                        Modifier.padding(bottom = floatingBottomBarPadding)
-                    } else {
-                        Modifier
-                    }
-                )
+                CompositionLocalProvider(LocalMaterialBackdrop provides manageMaterialBackdrop) {
+                    AppManageFab(
+                        navigator = navigator,
+                        modifier = if (isFloatingBottomBar) {
+                            Modifier.padding(bottom = floatingBottomBarPadding)
+                        } else {
+                            Modifier
+                        }
+                    )
+                }
             }
         },
     ) { innerPadding ->
