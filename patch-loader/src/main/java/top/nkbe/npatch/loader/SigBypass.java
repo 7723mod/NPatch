@@ -16,7 +16,6 @@ import android.util.Base64;
 import android.util.Log;
 
 import org.json.JSONObject;
-import org.lsposed.lspd.nativebridge.FunPatch;
 import top.nkbe.npatch.loader.util.XLog;
 import top.nkbe.npatch.share.Constants;
 
@@ -63,7 +62,6 @@ public class SigBypass {
     private static boolean javaIoHooked;
     private static boolean javaFilePathHooked;
     private static boolean nativeOpenatEnabled;
-    private static boolean seccompRedirectEnabled;
     private static boolean svcRedirectEnabled;
     private static boolean useMinimalNativeFileHook;
     private static boolean libHideEnabled;
@@ -860,10 +858,7 @@ public class SigBypass {
     }
 
     private static int effectiveHookLevel(int sigBypassLevel) {
-        if (sigBypassLevel >= Constants.SIGBYPASS_SECCOMP) {
-            return Constants.SIGBYPASS_EXTREME;
-        }
-        return sigBypassLevel;
+        return Math.min(sigBypassLevel, Constants.SIGBYPASS_EXTREME);
     }
 
     static void doSigBypass(Context context, int sigBypassLevel, boolean hideLibs) throws IOException {
@@ -880,12 +875,6 @@ public class SigBypass {
         if (hookLevel >= Constants.SIGBYPASS_BASIC && redirectApkPath != null) {
             hookJavaIO(currentApkPath, redirectApkPath);
             hookJavaFilePathAccessors();
-            // SECCOMP's own trap-and-replay (below) takes sole ownership of native openat
-            // redirection once it's armed; installing the inline hook too would mean two
-            // independent native mechanisms rewriting the same syscall's result, which only adds
-            // interaction risk without adding coverage. access/readlink/stat-family inline hooks
-            // stay installed either way -- seccomp doesn't cover those.
-            boolean skipOpenatRedirect = sigBypassLevel == Constants.SIGBYPASS_SECCOMP;
             useMinimalNativeFileHook = useMinimalNativeFileHook || is360ProtectedApk(redirectApkPath, context);
             if (useMinimalNativeFileHook) {
                 XLog.i(TAG, "360-like protector detected, using minimal native APK redirect");
@@ -893,19 +882,17 @@ public class SigBypass {
                         currentApkPath,
                         redirectApkPath,
                         context.getPackageName(),
-                        hideLibs,
-                        skipOpenatRedirect
+                        hideLibs
                 );
             } else {
                 org.lsposed.lspd.nativebridge.SigBypass.enableOpenatHook(
                         currentApkPath,
                         redirectApkPath,
                         context.getPackageName(),
-                        hideLibs,
-                        skipOpenatRedirect
+                        hideLibs
                 );
             }
-            nativeOpenatEnabled = !skipOpenatRedirect;
+            nativeOpenatEnabled = true;
             libHideEnabled = hideLibs;
         }
 
@@ -925,7 +912,7 @@ public class SigBypass {
             hookApplicationInfoConstructor(context);
             hookGetPackageInfo(context);
 
-            // Every hook above, and the openat/GOT redirects further up, only fire for code that
+            // Every hook above, and the openat redirects further up, only fire for code that
             // actually calls into libc. A packer that instead reads its own APK via a hand-written
             // inline `svc #0` sails past all of them; this is EXTREME's answer to that gap. See
             // svc_bypass.cpp for the full design note.
@@ -945,22 +932,7 @@ public class SigBypass {
             }
         }
 
-        boolean useSeccompRedirect = redirectApkPath != null
-                && sigBypassLevel == Constants.SIGBYPASS_SECCOMP;
-        if (useSeccompRedirect) {
-            if (!isArm64RuntimeSupported()) {
-                XLog.w(TAG, "Seccomp skipped on non-arm64 runtime ABI");
-            } else if (FunPatch.enableSeccompV2Redirect(
-                        currentApkPath,
-                        redirectApkPath,
-                        context.getPackageName()
-                )) {
-                if (!seccompRedirectEnabled) XLog.i(TAG, "Seccomp enabled");
-                seccompRedirectEnabled = true;
-            } else {
-                XLog.w(TAG, "Seccomp failed to init");
-            }
-        } else if (hookLevel >= Constants.SIGBYPASS_BASIC && redirectApkPath == null) {
+        if (hookLevel >= Constants.SIGBYPASS_BASIC && redirectApkPath == null) {
             XLog.w(TAG, "Original APK unavailable, native signature bypass disabled");
         }
     }

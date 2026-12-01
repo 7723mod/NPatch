@@ -1707,8 +1707,7 @@ namespace lspd {
                                         jstring jCacheApkPath,
                                         jstring jPkgName,
                                         bool minimal,
-                                        bool hide,
-                                        bool skip_openat_redirect) {
+                                        bool hide) {
 
         if (jOrigApkPath == nullptr || jCacheApkPath == nullptr) {
             LOGE("Invalid arguments: paths cannot be null.");
@@ -1731,9 +1730,9 @@ namespace lspd {
             }
         }
 
-        LOGI("Enable OpenAt Hook: {} -> {} (Pkg: {}, Hide: {}, SkipRedirect: {})",
+        LOGI("Enable OpenAt Hook: {} -> {} (Pkg: {}, Hide: {})",
              targetApkPath.c_str(), redirectApkPath.c_str(), currentPackageName.c_str(),
-             g_lib_hide_enabled, skip_openat_redirect);
+             g_lib_hide_enabled);
 
         bool openat_ok = true;
         bool openat64_ok = true;
@@ -1753,40 +1752,20 @@ namespace lspd {
         bool fopen_ok = true;
         bool dl_iterate_phdr_ok = true;
 
-        // skip_openat_redirect: another native backend (currently seccomp trap-and-replay) already
-        // owns redirecting file-open reads of the APK, so installing this hook family too would
-        // just be two independent mechanisms rewriting the same syscall's result. access/readlink/
-        // stat family below stay unconditional -- seccomp doesn't cover those -- and so does
-        // dl_iterate_phdr for hideLibs, which is an unrelated concern.
-        if (!skip_openat_redirect) {
-            if (!minimal_file_hook_mode) {
-                // LSPatch-style single chokepoint first; falls back to the five hooks it replaces
-                // if __openat couldn't be resolved on this bionic revision (see the function's own
-                // doc comment above for why only these five, not the stat/access family, apply).
-                if (!install_openat_chokepoint_hook()) {
-                    openat_ok = install_openat_hook("openat", hooked_openat,
-                                                    &openat_target, &openat_backup,
-                                                    &openat_hook_installed);
-                    void* openat64_symbol = dlsym(RTLD_DEFAULT, "openat64");
-                    if (openat64_symbol != nullptr && openat64_symbol != openat_target) {
-                        openat64_ok = install_openat_hook("openat64", hooked_openat64,
-                                                          &openat64_target, &openat64_backup,
-                                                          &openat64_hook_installed);
-                    }
-                    open_ok = install_open_hook("open", hooked_open,
-                                                &open_target, &open_backup,
-                                                &open_hook_installed);
-                    void* open64_symbol = dlsym(RTLD_DEFAULT, "open64");
-                    if (open64_symbol != nullptr && open64_symbol != open_target) {
-                        open64_ok = install_open_hook("open64", hooked_open64,
-                                                      &open64_target, &open64_backup,
-                                                      &open64_hook_installed);
-                    }
-                    fopen_ok = install_fopen_hook();
+        if (!minimal_file_hook_mode) {
+            // LSPatch-style single chokepoint first; falls back to the five hooks it replaces
+            // if __openat couldn't be resolved on this bionic revision (see the function's own
+            // doc comment above for why only these five, not the stat/access family, apply).
+            if (!install_openat_chokepoint_hook()) {
+                openat_ok = install_openat_hook("openat", hooked_openat,
+                                                &openat_target, &openat_backup,
+                                                &openat_hook_installed);
+                void* openat64_symbol = dlsym(RTLD_DEFAULT, "openat64");
+                if (openat64_symbol != nullptr && openat64_symbol != openat_target) {
+                    openat64_ok = install_openat_hook("openat64", hooked_openat64,
+                                                      &openat64_target, &openat64_backup,
+                                                      &openat64_hook_installed);
                 }
-            } else {
-                // Keep 360-like protectors on the old openat-only APK redirect path,
-                // but still provide a narrow maps view for fd/inode consistency checks.
                 open_ok = install_open_hook("open", hooked_open,
                                             &open_target, &open_backup,
                                             &open_hook_installed);
@@ -1796,9 +1775,22 @@ namespace lspd {
                                                   &open64_target, &open64_backup,
                                                   &open64_hook_installed);
                 }
-                open2_ok = install_open2_hook();
                 fopen_ok = install_fopen_hook();
             }
+        } else {
+            // Keep 360-like protectors on the old openat-only APK redirect path,
+            // but still provide a narrow maps view for fd/inode consistency checks.
+            open_ok = install_open_hook("open", hooked_open,
+                                        &open_target, &open_backup,
+                                        &open_hook_installed);
+            void* open64_symbol = dlsym(RTLD_DEFAULT, "open64");
+            if (open64_symbol != nullptr && open64_symbol != open_target) {
+                open64_ok = install_open_hook("open64", hooked_open64,
+                                              &open64_target, &open64_backup,
+                                              &open64_hook_installed);
+            }
+            open2_ok = install_open2_hook();
+            fopen_ok = install_fopen_hook();
         }
 
         if (!minimal_file_hook_mode) {
@@ -1832,8 +1824,7 @@ namespace lspd {
                                                     &dl_iterate_phdr_hook_installed);
         }
 
-        if (!skip_openat_redirect
-            && !openat_ok && !openat64_ok && !open_ok && !open64_ok && !open2_ok
+        if (!openat_ok && !openat64_ok && !open_ok && !open64_ok && !open2_ok
             && !openat_chokepoint_hook_installed
             && !access_ok && !readlink_ok && !readlinkat_ok && !realpath_ok
             && !stat_ok && !lstat_ok && !stat64_ok && !lstat64_ok
@@ -1881,20 +1872,16 @@ namespace lspd {
                           jstring jOrigApkPath,
                           jstring jCacheApkPath,
                           jstring jPkgName,
-                          jboolean jHide,
-                          jboolean jSkipOpenatRedirect) {
-        enable_openat_hook_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, false, jHide,
-                                jSkipOpenatRedirect);
+                          jboolean jHide) {
+        enable_openat_hook_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, false, jHide);
     }
 
     LSP_DEF_NATIVE_METHOD(void, SigBypass, enableOpenatHookMinimal,
                           jstring jOrigApkPath,
                           jstring jCacheApkPath,
                           jstring jPkgName,
-                          jboolean jHide,
-                          jboolean jSkipOpenatRedirect) {
-        enable_openat_hook_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, true, jHide,
-                                jSkipOpenatRedirect);
+                          jboolean jHide) {
+        enable_openat_hook_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, true, jHide);
     }
 
     LSP_DEF_NATIVE_METHOD(void, SigBypass, setModuleNativeLibraryRoots, jobjectArray jRoots) {
@@ -1910,8 +1897,8 @@ namespace lspd {
 
     // 註冊 JNI 方法
     static JNINativeMethod gMethods[] = {
-            LSP_NATIVE_METHOD(SigBypass, enableOpenatHook, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V"),
-            LSP_NATIVE_METHOD(SigBypass, enableOpenatHookMinimal, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V"),
+            LSP_NATIVE_METHOD(SigBypass, enableOpenatHook, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V"),
+            LSP_NATIVE_METHOD(SigBypass, enableOpenatHookMinimal, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V"),
             LSP_NATIVE_METHOD(SigBypass, setModuleNativeLibraryRoots, "([Ljava/lang/String;)V"),
             LSP_NATIVE_METHOD(SigBypass, disableOpenatHook, "()V")
     };

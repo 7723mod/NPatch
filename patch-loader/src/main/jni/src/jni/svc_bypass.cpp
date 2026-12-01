@@ -69,7 +69,7 @@ namespace lspd {
         }
 
         // Exact match, or the same path plus a trailing " (deleted)" (a once-unlinked apk) -- the
-        // same comparison bypass_sig.cpp/seccompv.cpp use (see sig_bypass_paths.h). A bounded
+        // same comparison bypass_sig.cpp uses (see sig_bypass_paths.h). A bounded
         // compare only: the handler must issue no syscall, or it would re-enter through its own
         // instrumentation.
         bool path_matches_target(const char* path) {

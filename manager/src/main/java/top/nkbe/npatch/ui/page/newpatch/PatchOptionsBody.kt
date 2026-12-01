@@ -92,7 +92,6 @@ fun sigBypassLvTitle(level: Int): String {
         1 -> stringResource(R.string.patch_sigbypasslv1)
         2 -> stringResource(R.string.patch_sigbypasslv2)
         3 -> stringResource(R.string.patch_sigbypasslv3)
-        4 -> stringResource(R.string.patch_sigbypasslv4)
         else -> error("Invalid sigBypassLv: $level")
     }
 }
@@ -104,7 +103,6 @@ fun sigBypassLvDesc(level: Int): String {
         1 -> stringResource(R.string.patch_sigbypasslv1_desc)
         2 -> stringResource(R.string.patch_sigbypasslv2_desc)
         3 -> stringResource(R.string.patch_sigbypasslv3_desc)
-        4 -> stringResource(R.string.patch_sigbypasslv4_desc)
         else -> error("Invalid sigBypassLv: $level")
     }
 }
@@ -233,11 +231,7 @@ fun PatchOptionsBody(modifier: Modifier, onAddEmbed: () -> Unit) {
                     onValueChange = { viewModel.newPackageName = it },
                 )
 
-                val maxSigBypassLevel = if (viewModel.useManager) {
-                    Constants.SIGBYPASS_SECCOMP
-                } else {
-                    Constants.SIGBYPASS_EXTREME
-                }
+                val maxSigBypassLevel = Constants.SIGBYPASS_EXTREME
                 val sigBypassEntries = listOf(
                     DropdownEntry(
                         items = (Constants.SIGBYPASS_NONE..maxSigBypassLevel).map { level ->

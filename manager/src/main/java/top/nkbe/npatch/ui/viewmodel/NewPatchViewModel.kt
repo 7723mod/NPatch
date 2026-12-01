@@ -167,7 +167,7 @@ class NewPatchViewModel : ViewModel() {
     private fun submitPatch() {
         Log.d(TAG, "Submit Patch")
         if (useManager) embeddedModules = emptyList()
-        val patchSigBypassLevel = if (useManager) sigBypassLevel else sigBypassLevel.coerceAtMost(Constants.SIGBYPASS_HIGH)
+        val patchSigBypassLevel = sigBypassLevel.coerceAtMost(Constants.SIGBYPASS_EXTREME)
         val patchHideLibs = hideLibs && patchSigBypassLevel > Constants.SIGBYPASS_NONE
         val patchVersionCode = overrideVersionCodeValue.toIntOrNull()?.takeIf { it > 0 } ?: 1
         val patchTargetSdk = overrideTargetSdkValue.toIntOrNull()?.takeIf { it > 0 } ?: 28

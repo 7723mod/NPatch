@@ -1,12 +1,11 @@
 #pragma once
 
-// Shared by bypass_sig.cpp / seccompv.cpp / svc_bypass.cpp: each hooks sigbypass at a different
-// layer (inline libc hook, seccomp trap, raw svc instrumentation), but all three need the exact
+// Shared by bypass_sig.cpp and svc_bypass.cpp: each hooks sigbypass at a different
+// layer (inline libc hook, raw svc instrumentation), but both need the exact
 // same "is this path the one we're redirecting" check, including the once-unlinked-file case --
 // the kernel appends " (deleted)" to a path resolved after the file was unlinked (e.g. an app that
-// reopens its own apk via /proc/self/fd/N after the installer replaces it). Before this header
-// each of the three files carried its own copy of this comparison; consolidating it here means a
-// future fix only has to land once.
+// reopens its own apk via /proc/self/fd/N after the installer replaces it). Consolidating it here
+// means a future fix only has to land once.
 
 #include <cstring>
 

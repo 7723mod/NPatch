@@ -20,5 +20,4 @@ public class Constants {
     public static final int SIGBYPASS_BASIC = 1;
     public static final int SIGBYPASS_HIGH = 2;
     public static final int SIGBYPASS_EXTREME = 3;
-    public static final int SIGBYPASS_SECCOMP = 4;
 }
