@@ -4,6 +4,7 @@ import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.os.RemoteException
 import android.util.Log
 import nkbe.util.ModuleMetadataReader
 import io.github.libxposed.service.HookedProcess
@@ -23,6 +24,7 @@ class XposedServiceBinder(
 
     private companion object {
         const val TAG = "XposedServiceBinder"
+        const val KEY_REPORT_WRITE_FAILURE = "reportWriteFailure"
     }
 
     private val remoteStore by lazy { NPatchRemoteStore.get(lspApp, packageName) }
@@ -128,14 +130,22 @@ class XposedServiceBinder(
         return remoteStore.requestPreferences(group, null)
     }
 
-    override fun updateRemotePreferences(group: String, diff: Bundle) {
-        enforceCaller()
-        remoteStore.updatePreferences(group, diff)
-    }
+    override fun updateRemotePreferences(group: String, diff: Bundle) =
+        writeRemotePreferences(diff) { remoteStore.updatePreferences(group, diff) }
 
-    override fun deleteRemotePreferences(group: String) {
+    override fun deleteRemotePreferences(group: String) =
+        writeRemotePreferences(null) { remoteStore.deletePreferences(group) }
+
+    private inline fun writeRemotePreferences(diff: Bundle?, write: () -> Unit) {
         enforceCaller()
-        remoteStore.deletePreferences(group)
+        try {
+            write()
+        } catch (failure: RemoteException) {
+            val reportFailure = runCatching { diff?.getBoolean(KEY_REPORT_WRITE_FAILURE) == true }.getOrDefault(false)
+            Log.w(TAG, "Failed to write remote preferences (reportWriteFailure=$reportFailure)", failure)
+            if (reportFailure) throw IllegalStateException("Failed to write remote preferences")
+            throw failure
+        }
     }
 
     override fun listRemoteFiles(): Array<String> {

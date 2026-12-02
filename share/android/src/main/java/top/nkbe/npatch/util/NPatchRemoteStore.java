@@ -18,16 +18,13 @@ import org.matrix.vector.ipc.IRemotePreferenceCallback;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -45,6 +42,7 @@ public final class NPatchRemoteStore {
     private static final String DB_NAME = "npatch-xposed-remote.db";
     private static final int DB_VERSION = 1;
     private static final String TABLE = "configs";
+    private static final String GROUP_SELECTION = "module_pkg_name = ? AND user_id = ? AND `group` = ?";
     private static final int PER_USER_RANGE = 100000;
 
     private static final Map<String, NPatchRemoteStore> INSTANCES = new ConcurrentHashMap<>();
@@ -112,47 +110,48 @@ public final class NPatchRemoteStore {
         int userId = callingUserId();
         String safeGroup = safeStorageName(group, "preference group");
 
-        if (diff.getBoolean("clear", false)) {
-            deleteModulePrefs(userId, safeGroup);
-        }
-
-        Map<String, Object> values = new HashMap<>();
-        Serializable deletes = diff.getSerializable("delete");
-        if (deletes instanceof Set<?>) {
-            for (Object key : (Set<?>) deletes) {
-                if (key instanceof String) {
-                    values.put((String) key, null);
+        boolean clear;
+        Map<String, byte[]> values = new HashMap<>();
+        try {
+            clear = diff.getBoolean("clear", false);
+            Serializable deletes = diff.getSerializable("delete");
+            if (deletes instanceof Set<?>) {
+                for (Object key : (Set<?>) deletes) {
+                    if (key instanceof String) {
+                        values.put((String) key, null);
+                    }
                 }
             }
-        }
 
-        Serializable puts = diff.getSerializable("put");
-        if (puts instanceof Map<?, ?>) {
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) puts).entrySet()) {
-                if (entry.getKey() instanceof String) {
-                    values.put((String) entry.getKey(), entry.getValue());
+            Serializable puts = diff.getSerializable("put");
+            if (puts instanceof Map<?, ?>) {
+                for (Map.Entry<?, ?> entry : ((Map<?, ?>) puts).entrySet()) {
+                    if (entry.getKey() instanceof String) {
+                        Object value = entry.getValue();
+                        values.put((String) entry.getKey(), value instanceof Serializable
+                                ? serialize((Serializable) value) : null);
+                    }
                 }
             }
+        } catch (IOException | RuntimeException exception) {
+            throw preferenceFailure("Failed to encode remote preferences", exception);
         }
 
-        applyPrefsDiff(userId, safeGroup, values);
+        applyPrefsDiff(userId, safeGroup, clear, values);
         notifyPreferenceChanges(safeGroup, userId, diff);
     }
 
     public void deletePreferences(String group) throws RemoteException {
-        int userId = callingUserId();
-        String safeGroup = safeStorageName(group, "preference group");
-        deleteModulePrefs(userId, safeGroup);
         Bundle clearDiff = new Bundle();
         clearDiff.putBoolean("clear", true);
-        notifyPreferenceChanges(safeGroup, userId, clearDiff);
+        updatePreferences(group, clearDiff);
     }
 
     public Map<String, Object> getModulePrefs(int userId, String group) {
         Map<String, Object> result = new LinkedHashMap<>();
         try (Cursor cursor = dbHelper.getReadableDatabase().query(
                 TABLE, new String[]{"`key`", "data"},
-                "module_pkg_name = ? AND user_id = ? AND `group` = ?",
+                GROUP_SELECTION,
                 new String[]{modulePackageName, Integer.toString(userId), group},
                 null, null, null)) {
             while (cursor != null && cursor.moveToNext()) {
@@ -183,52 +182,46 @@ public final class NPatchRemoteStore {
         return result;
     }
 
-    private void applyPrefsDiff(int userId, String group, Map<String, Object> diff) throws RemoteException {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        db.beginTransaction();
+    private void applyPrefsDiff(int userId, String group, boolean clear, Map<String, byte[]> diff) throws RemoteException {
+        String user = Integer.toString(userId);
         try {
-            for (Map.Entry<String, Object> entry : diff.entrySet()) {
-                String key = entry.getKey();
-                Object value = entry.getValue();
-                if (value instanceof Serializable) {
-                    ContentValues values = new ContentValues();
-                    values.put("module_pkg_name", modulePackageName);
-                    values.put("user_id", userId);
-                    values.put("`group`", group);
-                    values.put("`key`", key);
-                    values.put("data", serialize((Serializable) value));
-                    db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE);
-                } else {
-                    db.delete(TABLE,
-                            "module_pkg_name = ? AND user_id = ? AND `group` = ? AND `key` = ?",
-                            new String[]{modulePackageName, Integer.toString(userId), group, key});
+            SQLiteDatabase db = dbHelper.getWritableDatabase();
+            db.beginTransaction();
+            try {
+                if (clear) {
+                    db.delete(TABLE, GROUP_SELECTION, new String[]{modulePackageName, user, group});
                 }
+                for (Map.Entry<String, byte[]> entry : diff.entrySet()) {
+                    String key = entry.getKey();
+                    byte[] value = entry.getValue();
+                    if (value == null) {
+                        db.delete(TABLE, GROUP_SELECTION + " AND `key` = ?",
+                                new String[]{modulePackageName, user, group, key});
+                    } else {
+                        ContentValues values = new ContentValues();
+                        values.put("module_pkg_name", modulePackageName);
+                        values.put("user_id", userId);
+                        values.put("`group`", group);
+                        values.put("`key`", key);
+                        values.put("data", value);
+                        if (db.replaceOrThrow(TABLE, null, values) == -1L) {
+                            throw new RemoteException("Failed to replace remote preference");
+                        }
+                    }
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
             }
-            db.setTransactionSuccessful();
-        } catch (Throwable t) {
-            throw new RemoteException("Failed to persist remote preferences: " + t.getMessage());
-        } finally {
-            db.endTransaction();
+        } catch (RuntimeException exception) {
+            throw preferenceFailure("Failed to persist remote preferences", exception);
         }
     }
 
-    private void deleteModulePrefs(Integer userId, String group) {
-        StringBuilder where = new StringBuilder("module_pkg_name = ?");
-        List<String> args = new ArrayList<>();
-        args.add(modulePackageName);
-        if (userId != null) {
-            where.append(" AND user_id = ?");
-            args.add(Integer.toString(userId));
-        }
-        if (group != null) {
-            where.append(" AND `group` = ?");
-            args.add(group);
-        }
-        try {
-            dbHelper.getWritableDatabase().delete(TABLE, where.toString(), args.toArray(new String[0]));
-        } catch (Throwable t) {
-            Log.w(TAG, "deleteModulePrefs error for " + modulePackageName, t);
-        }
+    private static RemoteException preferenceFailure(String message, Exception cause) {
+        RemoteException exception = new RemoteException(message);
+        exception.initCause(cause);
+        return exception;
     }
 
     public String[] listFiles() {
@@ -308,6 +301,8 @@ public final class NPatchRemoteStore {
                 state.callback.onRemotePreferencesChanged(diff);
             } catch (RemoteException exception) {
                 callbacks.remove(state);
+            } catch (RuntimeException exception) {
+                Log.w(TAG, "Remote preference callback failed", exception);
             }
         }
     }
@@ -341,13 +336,10 @@ public final class NPatchRemoteStore {
         return checked.replaceAll("[^A-Za-z0-9_.-]", "_");
     }
 
-    private static byte[] serialize(Serializable value) {
+    private static byte[] serialize(Serializable value) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
             out.writeObject(value);
-        } catch (Throwable t) {
-            Log.w(TAG, "serialize", t);
-            return null;
         }
         return bytes.toByteArray();
     }
