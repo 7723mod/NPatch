@@ -105,4 +105,27 @@ public class ProviderDexInjectionTest {
             assertTrue("classes6.dex must have content", zip.getEntry("classes6.dex").getSize() > 0);
         }
     }
+
+    @Test
+    public void testInjectProviderDexSigBypassNoneKeepsOriginalDex() throws Exception {
+        File workDir = tempFolder.newFolder("sigbypass-none-mode");
+        File srcZipFile = createDummyZip(workDir, "AndroidManifest.xml", "classes.dex", "classes2.dex", "classes3.dex");
+        File outApk = new File(workDir, "output.apk");
+
+        NPatch npatch = new NPatch(new JavaLogger(), "-l", "0", srcZipFile.getAbsolutePath());
+
+        Set<String> addedEntries = new HashSet<>();
+        addedEntries.add("classes4.dex"); // metaloader appended after original dexes in Lv0
+
+        try (ZipFile srcZip = new ZipFile(srcZipFile);
+             ZipMaker zipMaker = new ZipMaker(outApk)) {
+            npatch.injectProviderDex(srcZip, zipMaker, addedEntries);
+        }
+
+        assertTrue("classes5.dex should be registered in addedEntries", addedEntries.contains("classes5.dex"));
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(outApk)) {
+            assertNotNull("classes5.dex must exist in generated apk", zip.getEntry("classes5.dex"));
+            assertTrue("classes5.dex must have content", zip.getEntry("classes5.dex").getSize() > 0);
+        }
+    }
 }

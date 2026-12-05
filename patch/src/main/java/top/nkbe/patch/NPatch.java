@@ -291,20 +291,22 @@ public class NPatch {
             newPackage = pair.packageName;
         }
 
+        final boolean isSplit = apkPaths.size() > 1 && pair.splitName != null && !pair.splitName.isEmpty();
+        final boolean embedOriginal = shouldEmbedOriginal(isSplit, sigbypassLevel);
+        final boolean keepOriginalOuterDex = shouldKeepOriginalOuterDex(injectDex, embedOriginal);
+
         // Entry-hook mode: the host already declares its own appComponentFactory. Instead of
         // overwriting the manifest to name our stub (a foreign-class IOC visible to any static
         // scan), keep the host's declared name and inject a tiny shim class of that name whose
         // superclass is our stub, so the platform's instantiation of it triggers our bootstrap.
-        // This relies on the original dex files being omitted from the outer APK. With --injectdex
-        // they precede the shim, so the host's own factory wins class lookup and bootstrap never
-        // runs; name the stub explicitly in that case.
-        // A package-relative name (leading '.') is left to the default path: resolving it correctly
-        // under package rename is ambiguous, and the fallback (naming the stub) never regresses.
-        final boolean entryHookMode = !injectDex
-                && appComponentFactory != null
-                && !appComponentFactory.isEmpty()
-                && !appComponentFactory.startsWith(".")
-                && !appComponentFactory.equals(PROXY_APP_COMPONENT_FACTORY);
+        // This relies on the original dex files being omitted from the outer APK. Both --injectdex
+        // and SIGBYPASS_NONE (Lv0, where origin.apk is not embedded) keep original dexes in the
+        // outer APK, so the host's own factory would shadow the shim and bootstrap would never run;
+        // name the stub explicitly in those cases.
+        // Package-relative names (leading '.' or unqualified names without '.') are left to the
+        // default path: resolving them correctly under package rename is ambiguous, and the
+        // fallback (naming the stub) never regresses.
+        final boolean entryHookMode = shouldUseEntryHookMode(keepOriginalOuterDex, appComponentFactory);
 
         logger.d("original appComponentFactory class: " + appComponentFactory);
         logger.d("original split name: " + pair.splitName);
@@ -320,17 +322,14 @@ public class NPatch {
             for (String comp : pair.getIsolatedOrMultiProcessComponents()) {
                 logger.i("  - " + comp);
             }
-            if (!injectDex) {
+            if (!keepOriginalOuterDex) {
                 logger.i("If your modules need to hook these sub-processes (e.g. sandbox/isolated), you can enable --injectdex.");
                 logger.i("(Default: disabled. Most UI and business modules only hook the main process)");
             } else {
-                logger.i("--injectdex enabled: Loader DEX will be injected into the main DEX sequence for sub-process support.");
+                logger.i("Original DEX files kept in outer APK: Loader DEX will be injected into the main DEX sequence for sub-process support.");
             }
             logger.i("--------------------------------------------------");
         }
-
-        final boolean isSplit = apkPaths.size() > 1 && pair.splitName != null && !pair.splitName.isEmpty();
-        final boolean embedOriginal = !isSplit;
 
         SignatureKey signatureKey;
         try {
@@ -460,7 +459,7 @@ public class NPatch {
                 zipMaker.closeEntry();
                 addedEntries.add(CONFIG_ASSET_PATH);
 
-                injectLoader(srcZip, zipMaker, addedEntries);
+                injectLoader(srcZip, zipMaker, addedEntries, keepOriginalOuterDex);
 
                 if (entryHookMode) {
                     injectFactoryShim(zipMaker, addedEntries, appComponentFactory);
@@ -535,9 +534,9 @@ public class NPatch {
                     embedModules(zipMaker, addedEntries);
                 }
 
-                logger.d("Creating nested apk link...");
                 ZipMaker.HostEntryHolder hostEntryHolder = null;
                 if (embedOriginal) {
+                    logger.d("Creating nested apk link...");
                     hostEntryHolder = zipMaker.putNextHostEntry(ORIGINAL_APK_ASSET_PATH, srcZip);
                     addedEntries.add(ORIGINAL_APK_ASSET_PATH);
                 }
@@ -545,7 +544,7 @@ public class NPatch {
                 for (ZipEntry entry : srcZip.getEntries()) {
                     String name = entry.getName();
                     if (addedEntries.contains(name)) continue;
-                    if (!injectDex && isDexEntry(name)) continue;
+                    if (!keepOriginalOuterDex && isDexEntry(name)) continue;
                     if (name.equals(ANDROID_MANIFEST_XML)) continue;
 
                     boolean linked = false;
@@ -590,7 +589,7 @@ public class NPatch {
         logger.i("Done. Output APK: " + outputFile.getAbsolutePath());
     }
 
-    private void injectLoader(ZipFile srcZip, ZipMaker zipMaker, Set<String> addedEntries) throws IOException {
+    private void injectLoader(ZipFile srcZip, ZipMaker zipMaker, Set<String> addedEntries, boolean keepOriginalOuterDex) throws IOException {
         logger.i("Adding metaloader dex...");
         InputStream rawInput = getClass().getClassLoader().getResourceAsStream(Constants.META_LOADER_DEX_ASSET_PATH);
         if (rawInput == null) {
@@ -600,28 +599,12 @@ public class NPatch {
             throw new PatchError("The metaloader dex is missing from this build");
         }
         try (var is = rawInput) {
-            if (!injectDex) {
-                zipMaker.putNextEntry("classes.dex");
-                zipMaker.writeFully(is);
-                zipMaker.closeEntry();
-                addedEntries.add("classes.dex");
-                logger.i("Metaloader dex injected as classes.dex");
-            } else {
-                int maxDexIndex = 0;
-                for (ZipEntry entry : srcZip.getEntries()) {
-                    int idx = getDexIndex(entry.getName());
-                    if (idx > maxDexIndex) {
-                        maxDexIndex = idx;
-                    }
-                }
-                int nextIdx = Math.max(1, maxDexIndex) + 1;
-                String metaDexName = "classes" + nextIdx + ".dex";
-                zipMaker.putNextEntry(metaDexName);
-                zipMaker.writeFully(is);
-                zipMaker.closeEntry();
-                addedEntries.add(metaDexName);
-                logger.i("Metaloader dex injected as " + metaDexName);
-            }
+            String metaDexName = resolveMetaloaderDexName(srcZip, keepOriginalOuterDex);
+            zipMaker.putNextEntry(metaDexName);
+            zipMaker.writeFully(is);
+            zipMaker.closeEntry();
+            addedEntries.add(metaDexName);
+            logger.i("Metaloader dex injected as " + metaDexName);
         } catch (PatchError e) {
             throw e;
         } catch (Throwable e) {
@@ -662,7 +645,11 @@ public class NPatch {
      */
     void injectProviderDex(ZipFile srcZip, ZipMaker zipMaker, Set<String> addedEntries) {
         int maxDexIndex = 0;
-        if (injectDex) {
+        boolean keepOriginalOuterDex = shouldKeepOriginalOuterDex(
+                injectDex,
+                sigbypassLevel >= Constants.SIGBYPASS_BASIC
+        );
+        if (keepOriginalOuterDex) {
             for (ZipEntry entry : srcZip.getEntries()) {
                 maxDexIndex = Math.max(maxDexIndex, getDexIndex(entry.getName()));
             }
@@ -711,6 +698,39 @@ public class NPatch {
         } finally {
             zipMaker.setMethod(ZipMaker.METHOD_DEFLATED);
         }
+    }
+
+    static boolean shouldEmbedOriginal(boolean isSplit, int sigbypassLevel) {
+        return !isSplit && sigbypassLevel >= Constants.SIGBYPASS_BASIC;
+    }
+
+    static boolean shouldKeepOriginalOuterDex(boolean injectDex, boolean embedOriginal) {
+        return injectDex || !embedOriginal;
+    }
+
+    static boolean shouldUseEntryHookMode(boolean keepOriginalOuterDex, String appComponentFactory) {
+        return !keepOriginalOuterDex
+                && appComponentFactory != null
+                && !appComponentFactory.isEmpty()
+                && appComponentFactory.contains(".")
+                && !appComponentFactory.startsWith(".")
+                && !appComponentFactory.endsWith(".")
+                && !appComponentFactory.equals(PROXY_APP_COMPONENT_FACTORY);
+    }
+
+    static String resolveMetaloaderDexName(ZipFile srcZip, boolean keepOriginalOuterDex) {
+        if (!keepOriginalOuterDex) {
+            return "classes.dex";
+        }
+        int maxDexIndex = 0;
+        for (ZipEntry entry : srcZip.getEntries()) {
+            int idx = getDexIndex(entry.getName());
+            if (idx > maxDexIndex) {
+                maxDexIndex = idx;
+            }
+        }
+        int nextIdx = Math.max(1, maxDexIndex) + 1;
+        return "classes" + nextIdx + ".dex";
     }
 
     private static boolean isDexEntry(String name) {
