@@ -170,7 +170,9 @@
     <string name="patch_sigbypasslv1_desc">加上 Java IO 同原生 openat/openat64 重定向，令簽名相關檔案讀取改去拎返原始 APK</string>
     <string name="patch_sigbypasslv2_desc">基於 Basic，還原原本嘅 AppComponentFactory，並 hook getPackageArchiveInfo / hasSigningCertificate 等更嚴格嘅校驗路徑</string>
     <string name="patch_sigbypasslv3">Extreme</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">基於 High，hook PackageInfo(Parcel) 構造函數，覆蓋經 Binder 反序列化拎簽名資訊嘅路徑</string>
+    <string name="patch_sigbypasslv4_desc">喺 ARM64 啟用 seccomp v2 過濾同 trusted thread 檔案重定向，參考咗 FunPatchApp 嘅實作方式</string>
     <string name="patch_new_package">修補新套件名</string>
     <string name="hint_patch_new_package">輸入新嘅套件名</string>
     <string name="patch_inject_mt_provider">注入檔案供應器</string>

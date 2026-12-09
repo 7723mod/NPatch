@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Přidat</string>
     <string name="install">Instalace</string>
@@ -148,7 +148,9 @@ Pro vyřešení tohoto problému aplikaci znovu upravte</string>
     <string name="patch_sigbypasslv1_desc">Přidává přesměrování Java IO a nativního openat/openat64 tak, aby čtení souborů souvisejících s podpisem používalo původní APK</string>
     <string name="patch_sigbypasslv2_desc">Navazuje na Základní obnovením původní AppComponentFactory a hookováním getPackageArchiveInfo / hasSigningCertificate pro přísnější kontroly</string>
     <string name="patch_sigbypasslv3">Extrémní</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Navazuje na Vysokou hookováním konstruktoru PackageInfo(Parcel) pro nahrazení podpisů při rozbalování Binderu</string>
+    <string name="patch_sigbypasslv4_desc">Zapíná filtrování seccomp v2 a přesměrování souborů důvěryhodným vláknem na ARM64 podle přístupu FunPatchApp</string>
     <string name="patch_new_package">Upravit název balíčku</string>
     <string name="hint_patch_new_package">Zadejte nový název balíčku pro aplikaci</string>
     <string name="patch_override_target_sdk">Přepsat target SDK</string>

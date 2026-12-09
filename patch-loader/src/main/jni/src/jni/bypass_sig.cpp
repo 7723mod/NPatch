@@ -6,6 +6,7 @@
 #include "bypass_sig.h"
 
 #include "native_util.h"
+#include "seccompv.h"
 #include "core/native_api.h"
 #include "common/logging.h"
 #include "core/context.h"
@@ -127,6 +128,7 @@ namespace lspd {
     static bool dl_iterate_phdr_hook_installed = false;
     static bool minimal_file_hook_mode = false;
     static bool g_lib_hide_enabled = false;
+    static std::atomic<bool> g_lib_hide_enabled_atomic{false};
     static std::mutex g_path_mutex;
     static std::mutex g_snapshot_mutex;
     static thread_local bool g_openat_reentry = false;
@@ -138,6 +140,7 @@ namespace lspd {
         char path[PATH_MAX];
         char visible_path[PATH_MAX];
         int fd = -1;
+        std::atomic<bool> ready{false};
     };
 
     struct MapEntry {
@@ -675,10 +678,7 @@ namespace lspd {
     }
 
     static int open_read_only_native(const char* pathname) {
-        return static_cast<int>(syscall(__NR_openat,
-                                        AT_FDCWD,
-                                        pathname,
-                                        O_RDONLY | O_CLOEXEC));
+        return OpenReadOnlyBypassingSeccomp(pathname);
     }
 
     static bool create_lib_snapshot_from_maps(const char* soname, char* out_path) {
@@ -806,6 +806,7 @@ namespace lspd {
             if (snapshot.soname == soname) {
                 snapshot.fd = snapshot_fd;
                 copy_path(snapshot.visible_path, source_path);
+                snapshot.ready.store(true, std::memory_order_release);
                 break;
             }
         }
@@ -823,6 +824,7 @@ namespace lspd {
 
     void PrepareLibHideSnapshots() {
         g_lib_hide_enabled = true;
+        g_lib_hide_enabled_atomic.store(true, std::memory_order_release);
         ensure_lib_snapshots();
     }
 
@@ -832,6 +834,7 @@ namespace lspd {
         }
         std::scoped_lock lock(g_snapshot_mutex);
         for (auto& snapshot : g_lib_snapshots) {
+            snapshot.ready.store(false, std::memory_order_release);
             if (snapshot.fd >= 0) {
                 syscall(__NR_close, snapshot.fd);
                 snapshot.fd = -1;
@@ -894,6 +897,67 @@ namespace lspd {
             if (path_is_under_root(caller_path, root)) return true;
         }
         return false;
+    }
+
+    bool IsModuleOrFrameworkLibraryPath(const char* path) {
+        if (path == nullptr || path[0] == '\0') {
+            return false;
+        }
+        if (strstr(path, "libnpatch") != nullptr || strstr(path, "libdobby") != nullptr) {
+            return true;
+        }
+        if (!g_has_module_roots.load(std::memory_order_acquire)) {
+            return false;
+        }
+        std::string candidate(path);
+        static constexpr char deleted_suffix[] = " (deleted)";
+        if (candidate.size() >= sizeof(deleted_suffix) - 1
+            && candidate.compare(candidate.size() - (sizeof(deleted_suffix) - 1),
+                                 sizeof(deleted_suffix) - 1, deleted_suffix) == 0) {
+            candidate.resize(candidate.size() - (sizeof(deleted_suffix) - 1));
+        }
+        std::scoped_lock lock(g_path_mutex);
+        for (const auto& root : moduleNativeLibraryRoots) {
+            if (path_is_under_root(candidate, root)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    const char* FindLibSnapshotPathByVisiblePathSignalSafe(const char* pathname) {
+        if (pathname == nullptr || !g_lib_hide_enabled_atomic.load(std::memory_order_acquire)) {
+            return nullptr;
+        }
+        for (const auto& snapshot : g_lib_snapshots) {
+            if (!snapshot.ready.load(std::memory_order_acquire)) {
+                continue;
+            }
+            if (snapshot.path[0] == '\0' || snapshot.visible_path[0] == '\0') {
+                continue;
+            }
+            if (strcmp(pathname, snapshot.visible_path) == 0) {
+                return snapshot.path;
+            }
+        }
+        return nullptr;
+    }
+
+    const char* FindLibSnapshotVisiblePathByFdSignalSafe(int fd) {
+        if (fd < 0 || !g_lib_hide_enabled_atomic.load(std::memory_order_acquire)) {
+            return nullptr;
+        }
+        for (const auto& snapshot : g_lib_snapshots) {
+            if (!snapshot.ready.load(std::memory_order_acquire)) {
+                continue;
+            }
+            if (snapshot.fd == fd) {
+                return snapshot.visible_path[0] != '\0'
+                       ? snapshot.visible_path
+                       : neutral_runtime_lib_path();
+            }
+        }
+        return nullptr;
     }
 
     static bool should_redirect_apk_contents(const void* caller_pc) {
@@ -1493,6 +1557,16 @@ namespace lspd {
         return dl_iterate_phdr_backup(sanitized_dl_iterate_phdr_callback, &context);
     }
 
+    int IteratePhdrUnfiltered(int (*callback)(struct dl_phdr_info*, size_t, void*), void* data) {
+        if (callback == nullptr) {
+            return 0;
+        }
+        if (dl_iterate_phdr_backup != nullptr) {
+            return dl_iterate_phdr_backup(callback, data);
+        }
+        return dl_iterate_phdr(callback, data);
+    }
+
 
 
     static int hooked_openat64(int dirfd, const char* pathname, int flags, ...) {
@@ -1721,6 +1795,7 @@ namespace lspd {
             std::scoped_lock lock(g_path_mutex);
             minimal_file_hook_mode = minimal_file_hook_mode || minimal;
             g_lib_hide_enabled = g_lib_hide_enabled || hide;
+            g_lib_hide_enabled_atomic.store(g_lib_hide_enabled, std::memory_order_release);
             targetApkPath = strOrig.get();
             redirectApkPath = strRedirect.get();
 
@@ -1834,38 +1909,84 @@ namespace lspd {
         }
     }
 
-
-
-    static void set_module_native_library_roots_impl(JNIEnv* env, jobjectArray jRoots) {
-        std::scoped_lock lock(g_path_mutex);
-        moduleNativeLibraryRoots.clear();
-        if (jRoots == nullptr) {
-            g_has_module_roots.store(false, std::memory_order_release);
+    static void enable_seccomp_companion_impl(JNIEnv* env,
+                                              jstring jOrigApkPath,
+                                              jstring jCacheApkPath,
+                                              jstring jPkgName,
+                                              bool hide) {
+        if (jOrigApkPath == nullptr || jCacheApkPath == nullptr) {
+            LOGE("SigBypass: Seccomp companion paths cannot be null.");
             return;
         }
-        const jsize count = env->GetArrayLength(jRoots);
-        for (jsize i = 0; i < count; ++i) {
-            auto root = static_cast<jstring>(env->GetObjectArrayElement(jRoots, i));
-            if (root == nullptr) continue;
-            // JUTFString's destructor calls ReleaseStringUTFChars(root, ...) when it goes out of
-            // scope. It must do that BEFORE DeleteLocalRef(root) runs below, or it releases chars
-            // through a local reference the JVM already popped -- ART's CheckJNI then aborts with
-            // "jstring is an invalid local reference" (SIGABRT), exactly as reported upstream for
-            // this function. Nesting it in its own block forces that ordering.
-            std::string value;
-            {
-                lsplant::JUTFString root_string(env, root);
-                value.assign(root_string.get());
-            }
-            env->DeleteLocalRef(root);
-            if (!value.empty()
-                && std::find(moduleNativeLibraryRoots.begin(), moduleNativeLibraryRoots.end(), value)
-                       == moduleNativeLibraryRoots.end()) {
-                moduleNativeLibraryRoots.push_back(std::move(value));
+
+        lsplant::JUTFString strOrig(env, jOrigApkPath);
+        lsplant::JUTFString strRedirect(env, jCacheApkPath);
+
+        {
+            std::scoped_lock lock(g_path_mutex);
+            g_lib_hide_enabled = g_lib_hide_enabled || hide;
+            g_lib_hide_enabled_atomic.store(g_lib_hide_enabled, std::memory_order_release);
+            targetApkPath = strOrig.get();
+            redirectApkPath = strRedirect.get();
+
+            if (jPkgName != nullptr) {
+                lsplant::JUTFString strPkg(env, jPkgName);
+                currentPackageName = strPkg.get();
             }
         }
-        g_has_module_roots.store(!moduleNativeLibraryRoots.empty(), std::memory_order_release);
-        LOGI("SigBypass: registered {} module native library roots", moduleNativeLibraryRoots.size());
+
+        LOGI("SigBypass: Seccomp companion armed: {} -> {} (Pkg: {}, Hide: {}, libc file inline hooks: 0)",
+             targetApkPath.c_str(), redirectApkPath.c_str(), currentPackageName.c_str(),
+             g_lib_hide_enabled);
+
+        if (g_lib_hide_enabled) {
+            PrepareLibHideSnapshots();
+            const bool was_installed = dl_iterate_phdr_hook_installed;
+            install_plain_hook("dl_iterate_phdr",
+                               reinterpret_cast<void*>(hooked_dl_iterate_phdr),
+                               &dl_iterate_phdr_target,
+                               &dl_iterate_phdr_backup,
+                               &dl_iterate_phdr_hook_installed);
+            if (!was_installed && dl_iterate_phdr_hook_installed) {
+                RefreshLibHideSnapshots();
+            }
+        }
+    }
+
+    static void set_module_native_library_roots_impl(JNIEnv* env, jobjectArray jRoots) {
+        {
+            std::scoped_lock lock(g_path_mutex);
+            moduleNativeLibraryRoots.clear();
+            if (jRoots == nullptr) {
+                g_has_module_roots.store(false, std::memory_order_release);
+                return;
+            }
+            const jsize count = env->GetArrayLength(jRoots);
+            for (jsize i = 0; i < count; ++i) {
+                auto root = static_cast<jstring>(env->GetObjectArrayElement(jRoots, i));
+                if (root == nullptr) continue;
+                // JUTFString's destructor calls ReleaseStringUTFChars(root, ...) when it goes out of
+                // scope. It must do that BEFORE DeleteLocalRef(root) runs below, or it releases chars
+                // through a local reference the JVM already popped -- ART's CheckJNI then aborts with
+                // "jstring is an invalid local reference" (SIGABRT), exactly as reported upstream for
+                // this function. Nesting it in its own block forces that ordering.
+                std::string value;
+                {
+                    lsplant::JUTFString root_string(env, root);
+                    value.assign(root_string.get());
+                }
+                env->DeleteLocalRef(root);
+                if (!value.empty()
+                    && std::find(moduleNativeLibraryRoots.begin(), moduleNativeLibraryRoots.end(), value)
+                           == moduleNativeLibraryRoots.end()) {
+                    moduleNativeLibraryRoots.push_back(std::move(value));
+                }
+            }
+            g_has_module_roots.store(!moduleNativeLibraryRoots.empty(), std::memory_order_release);
+            LOGI("SigBypass: registered {} module native library roots", moduleNativeLibraryRoots.size());
+        }
+        // Must run after g_path_mutex is released because IsModuleOrFrameworkLibraryPath locks it.
+        RefreshSeccompModuleRanges();
     }
 
     LSP_DEF_NATIVE_METHOD(void, SigBypass, enableOpenatHook,
@@ -1884,6 +2005,14 @@ namespace lspd {
         enable_openat_hook_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, true, jHide);
     }
 
+    LSP_DEF_NATIVE_METHOD(void, SigBypass, enableSeccompCompanion,
+                          jstring jOrigApkPath,
+                          jstring jCacheApkPath,
+                          jstring jPkgName,
+                          jboolean jHide) {
+        enable_seccomp_companion_impl(env, jOrigApkPath, jCacheApkPath, jPkgName, jHide);
+    }
+
     LSP_DEF_NATIVE_METHOD(void, SigBypass, setModuleNativeLibraryRoots, jobjectArray jRoots) {
         set_module_native_library_roots_impl(env, jRoots);
     }
@@ -1899,6 +2028,7 @@ namespace lspd {
     static JNINativeMethod gMethods[] = {
             LSP_NATIVE_METHOD(SigBypass, enableOpenatHook, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V"),
             LSP_NATIVE_METHOD(SigBypass, enableOpenatHookMinimal, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V"),
+            LSP_NATIVE_METHOD(SigBypass, enableSeccompCompanion, "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V"),
             LSP_NATIVE_METHOD(SigBypass, setModuleNativeLibraryRoots, "([Ljava/lang/String;)V"),
             LSP_NATIVE_METHOD(SigBypass, disableOpenatHook, "()V")
     };

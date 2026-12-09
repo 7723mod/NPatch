@@ -16,6 +16,7 @@ import android.util.Base64;
 import android.util.Log;
 
 import org.json.JSONObject;
+import org.lsposed.lspd.nativebridge.FunPatch;
 import top.nkbe.npatch.loader.util.XLog;
 import top.nkbe.npatch.share.Constants;
 
@@ -41,6 +42,7 @@ import de.robv.android.xposed.XposedHelpers;
 public class SigBypass {
 
     private static final String TAG = "NPatch-SigBypass";
+    private static final String EXTRA_SECCOMP_MODULE_LOAD = "npatch_seccomp_module_load";
     private static final int CERT_INPUT_RAW_X509 = 0;
     private static final int CERT_INPUT_SHA256 = 1;
     private static final Map<String, Signature[]> signatureCache = new ConcurrentHashMap<>();
@@ -62,6 +64,8 @@ public class SigBypass {
     private static boolean javaIoHooked;
     private static boolean javaFilePathHooked;
     private static boolean nativeOpenatEnabled;
+    private static boolean seccompRedirectEnabled;
+    private static boolean seccompModuleRefreshHookInstalled;
     private static boolean svcRedirectEnabled;
     private static boolean useMinimalNativeFileHook;
     private static boolean libHideEnabled;
@@ -858,7 +862,50 @@ public class SigBypass {
     }
 
     private static int effectiveHookLevel(int sigBypassLevel) {
+        if (sigBypassLevel == Constants.SIGBYPASS_SECCOMP) {
+            return Constants.SIGBYPASS_EXTREME;
+        }
         return Math.min(sigBypassLevel, Constants.SIGBYPASS_EXTREME);
+    }
+
+    private static void hookRuntimeLibraryLoadForSeccomp() {
+        if (seccompModuleRefreshHookInstalled) return;
+        XC_MethodHook refreshHook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                if (!isModuleCaller()) return;
+                try {
+                    FunPatch.setModuleLibraryLoading(true);
+                    param.setObjectExtra(EXTRA_SECCOMP_MODULE_LOAD, Boolean.TRUE);
+                } catch (Throwable e) {
+                    Log.w(TAG, "Seccomp: failed to mark module native library load", e);
+                }
+            }
+
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    FunPatch.refreshModuleLoadedRanges();
+                } catch (Throwable e) {
+                    Log.w(TAG, "Seccomp: failed to refresh module native ranges", e);
+                } finally {
+                    if (Boolean.TRUE.equals(param.getObjectExtra(EXTRA_SECCOMP_MODULE_LOAD))) {
+                        try {
+                            FunPatch.setModuleLibraryLoading(false);
+                        } catch (Throwable e) {
+                            Log.w(TAG, "Seccomp: failed to clear module native library load mark", e);
+                        }
+                    }
+                }
+            }
+        };
+        boolean hookedAny = false;
+        hookedAny |= hookAllMethodsQuietly(Runtime.class, "loadLibrary0", refreshHook);
+        hookedAny |= hookAllMethodsQuietly(Runtime.class, "load0", refreshHook);
+        seccompModuleRefreshHookInstalled = hookedAny;
+        if (!hookedAny) {
+            XLog.w(TAG, "Seccomp: late-loaded module native libraries cannot refresh Seccomp ranges");
+        }
     }
 
     static void doSigBypass(Context context, int sigBypassLevel, boolean hideLibs) throws IOException {
@@ -875,25 +922,53 @@ public class SigBypass {
         if (hookLevel >= Constants.SIGBYPASS_BASIC && redirectApkPath != null) {
             hookJavaIO(currentApkPath, redirectApkPath);
             hookJavaFilePathAccessors();
-            useMinimalNativeFileHook = useMinimalNativeFileHook || is360ProtectedApk(redirectApkPath, context);
-            if (useMinimalNativeFileHook) {
-                XLog.i(TAG, "360-like protector detected, using minimal native APK redirect");
-                org.lsposed.lspd.nativebridge.SigBypass.enableOpenatHookMinimal(
+
+            if (sigBypassLevel == Constants.SIGBYPASS_SECCOMP) {
+                if (!isArm64RuntimeSupported()) {
+                    XLog.w(TAG, "Seccomp skipped on non-arm64 runtime ABI; falling back to EXTREME");
+                } else if (FunPatch.enableSeccompV2Redirect(
                         currentApkPath,
                         redirectApkPath,
-                        context.getPackageName(),
-                        hideLibs
-                );
-            } else {
-                org.lsposed.lspd.nativebridge.SigBypass.enableOpenatHook(
-                        currentApkPath,
-                        redirectApkPath,
-                        context.getPackageName(),
-                        hideLibs
-                );
+                        context.getPackageName()
+                )) {
+                    if (!seccompRedirectEnabled) {
+                        XLog.i(TAG, "Seccomp enabled (pure Seccomp-BPF, zero libc file inline hooks)");
+                    }
+                    seccompRedirectEnabled = true;
+                    org.lsposed.lspd.nativebridge.SigBypass.enableSeccompCompanion(
+                            currentApkPath,
+                            redirectApkPath,
+                            context.getPackageName(),
+                            hideLibs
+                    );
+                    hookRuntimeLibraryLoadForSeccomp();
+                    libHideEnabled = hideLibs;
+                } else {
+                    XLog.w(TAG, "Seccomp failed to init; falling back to EXTREME");
+                }
             }
-            nativeOpenatEnabled = true;
-            libHideEnabled = hideLibs;
+
+            if (!seccompRedirectEnabled) {
+                useMinimalNativeFileHook = useMinimalNativeFileHook || is360ProtectedApk(redirectApkPath, context);
+                if (useMinimalNativeFileHook) {
+                    XLog.i(TAG, "360-like protector detected, using minimal native APK redirect");
+                    org.lsposed.lspd.nativebridge.SigBypass.enableOpenatHookMinimal(
+                            currentApkPath,
+                            redirectApkPath,
+                            context.getPackageName(),
+                            hideLibs
+                    );
+                } else {
+                    org.lsposed.lspd.nativebridge.SigBypass.enableOpenatHook(
+                            currentApkPath,
+                            redirectApkPath,
+                            context.getPackageName(),
+                            hideLibs
+                    );
+                }
+                nativeOpenatEnabled = true;
+                libHideEnabled = hideLibs;
+            }
         }
 
         if (hookLevel >= Constants.SIGBYPASS_HIGH) {
@@ -912,23 +987,24 @@ public class SigBypass {
             hookApplicationInfoConstructor(context);
             hookGetPackageInfo(context);
 
-            // Every hook above, and the openat redirects further up, only fire for code that
-            // actually calls into libc. A packer that instead reads its own APK via a hand-written
-            // inline `svc #0` sails past all of them; this is EXTREME's answer to that gap. See
-            // svc_bypass.cpp for the full design note.
-            if (redirectApkPath == null) {
-                XLog.w(TAG, "Svc redirect skipped: original APK unavailable");
-            } else if (!isArm64RuntimeSupported()) {
-                XLog.w(TAG, "Svc redirect skipped on non-arm64 runtime ABI");
-            } else if (org.lsposed.lspd.nativebridge.SigBypass.enableSvcRedirect(
-                    currentApkPath,
-                    redirectApkPath,
-                    context.getPackageName()
-            )) {
-                if (!svcRedirectEnabled) XLog.i(TAG, "Svc redirect enabled");
-                svcRedirectEnabled = true;
-            } else {
-                XLog.w(TAG, "Svc redirect failed to init");
+            // When Seccomp-BPF is active it already traps raw svc #0 from the kernel, so patching
+            // host .so svc instructions and hooking linker64 is unnecessary. If Seccomp was not
+            // requested or failed to arm (falling back to EXTREME), arm svc_bypass instead.
+            if (!seccompRedirectEnabled) {
+                if (redirectApkPath == null) {
+                    XLog.w(TAG, "Svc redirect skipped: original APK unavailable");
+                } else if (!isArm64RuntimeSupported()) {
+                    XLog.w(TAG, "Svc redirect skipped on non-arm64 runtime ABI");
+                } else if (org.lsposed.lspd.nativebridge.SigBypass.enableSvcRedirect(
+                        currentApkPath,
+                        redirectApkPath,
+                        context.getPackageName()
+                )) {
+                    if (!svcRedirectEnabled) XLog.i(TAG, "Svc redirect enabled");
+                    svcRedirectEnabled = true;
+                } else {
+                    XLog.w(TAG, "Svc redirect failed to init");
+                }
             }
         }
 

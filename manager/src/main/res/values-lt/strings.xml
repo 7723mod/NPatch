@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Papildyti</string>
     <string name="install">Įdiekite</string>
@@ -196,7 +196,9 @@ Norėdami išspręsti šią problemą, pataisykite programėlę iš naujo</strin
     <string name="patch_sigbypasslv1_desc">Prideda Java IO ir vietinį openat/openat64 peradresavimą, kad su parašu susiję failų skaitymai naudotų originalų APK</string>
     <string name="patch_sigbypasslv2_desc">Remiasi Baziniu lygiu atkuriant originalų AppComponentFactory ir perimant getPackageArchiveInfo / hasSigningCertificate griežtesniems patikrinimams</string>
     <string name="patch_sigbypasslv3">Ekstremalus</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Remiasi Aukštu lygiu perimant PackageInfo(Parcel) konstruktorių, kad parašai būtų pakeisti Binder išpakavimo keliuose</string>
+    <string name="patch_sigbypasslv4_desc">Įjungia seccomp v2 filtravimą ir patikimos gijos failų peradresavimą ARM64 architektūroje, remiantis FunPatchApp metodu</string>
     <string name="patch_new_package">Pataisyti naują paketo pavadinimą</string>
     <string name="hint_patch_new_package">Įveskite naują programėlės paketo pavadinimą</string>
     <string name="patch_override_target_sdk">Perrašyti target SDK</string>

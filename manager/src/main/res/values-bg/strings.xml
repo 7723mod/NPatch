@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Добавяне на</string>
     <string name="install">Инсталиране на</string>
@@ -149,7 +149,9 @@
     <string name="patch_sigbypasslv1_desc">Добавя Java IO и нативно openat/openat64 пренасочване, така че четенето на файлове за подписи да използва оригиналния APK</string>
     <string name="patch_sigbypasslv2_desc">Надгражда Основно чрез възстановяване на оригиналния AppComponentFactory и прихващане на getPackageArchiveInfo / hasSigningCertificate за по-строги проверки</string>
     <string name="patch_sigbypasslv3">Екстремно</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Надгражда Високо чрез прихващане на конструктора PackageInfo(Parcel), за да се подменят подписите при Binder десериализация</string>
+    <string name="patch_sigbypasslv4_desc">Включва seccomp v2 филтриране и пренасочване на файлове чрез доверена нишка на ARM64 по подхода на FunPatchApp</string>
     <string name="patch_new_package">Модифициране с ново име на пакет</string>
     <string name="hint_patch_new_package">Въведете ново име на пакет за приложението</string>
     <string name="patch_override_target_sdk">Замяна на target SDK</string>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Aggiungi</string>
     <string name="install">Installa</string>
@@ -150,7 +150,9 @@ Ri-applica la patch per risolvere il problema</string>
     <string name="patch_sigbypasslv1_desc">Aggiunge reindirizzamento Java IO e nativo openat/openat64 affinché le letture relative alla firma utilizzino l\'APK originale</string>
     <string name="patch_sigbypasslv2_desc">Si basa su Base ripristinando l\'AppComponentFactory originale e intercettando getPackageArchiveInfo / hasSigningCertificate per verifiche più rigorose</string>
     <string name="patch_sigbypasslv3">Estremo</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Si basa su Alto intercettando il costruttore PackageInfo(Parcel) per sostituire le firme durante la deserializzazione Binder</string>
+    <string name="patch_sigbypasslv4_desc">Abilita il filtraggio seccomp v2 e il reindirizzamento file tramite thread fidato su ARM64, seguendo l\'approccio di FunPatchApp</string>
     <string name="patch_new_package">Patch con nuovo nome pacchetto</string>
     <string name="hint_patch_new_package">Inserisci un nuovo nome pacchetto per l\'app</string>
     <string name="patch_override_target_sdk">Sostituisci target SDK</string>

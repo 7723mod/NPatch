@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Toevoegen</string>
     <string name="install">Installeer</string>
@@ -150,7 +150,9 @@ Patch de app opnieuw om dit probleem op te lossen</string>
     <string name="patch_sigbypasslv1_desc">Voegt Java IO- en native openat/openat64-omleiding toe zodat handtekeninggerelateerde bestandslezingen de oorspronkelijke APK gebruiken</string>
     <string name="patch_sigbypasslv2_desc">Bouwt voort op Basis door de oorspronkelijke AppComponentFactory te herstellen en getPackageArchiveInfo / hasSigningCertificate te hooken voor strengere controles</string>
     <string name="patch_sigbypasslv3">Extreem</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Bouwt voort op Hoog door de PackageInfo(Parcel)-constructor te hooken zodat handtekeningen worden vervangen bij Binder-unparceling</string>
+    <string name="patch_sigbypasslv4_desc">Schakelt seccomp v2-filtering en bestandsomleiding via vertrouwde thread in op ARM64, gebaseerd op de aanpak van FunPatchApp</string>
     <string name="patch_new_package">Patchen met nieuwe pakketnaam</string>
     <string name="hint_patch_new_package">Voer een nieuwe pakketnaam in voor de app</string>
     <string name="patch_override_target_sdk">Target SDK overschrijven</string>

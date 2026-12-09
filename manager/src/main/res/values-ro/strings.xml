@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Adăuga</string>
     <string name="install">Instalați</string>
@@ -148,7 +148,9 @@ Vă rugăm să remodificați aplicația pentru a rezolva această problemă</str
     <string name="patch_sigbypasslv1_desc">Adaugă redirecționare Java IO și nativă openat/openat64 astfel încât citirile legate de semnătură să folosească APK-ul original</string>
     <string name="patch_sigbypasslv2_desc">Se bazează pe De bază prin restaurarea AppComponentFactory original și interceptarea getPackageArchiveInfo / hasSigningCertificate pentru verificări mai stricte</string>
     <string name="patch_sigbypasslv3">Extrem</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Se bazează pe Ridicat prin interceptarea constructorului PackageInfo(Parcel) pentru a înlocui semnăturile la deserializarea Binder</string>
+    <string name="patch_sigbypasslv4_desc">Activează filtrarea seccomp v2 și redirecționarea fișierelor pe fir de încredere pe ARM64, după modelul FunPatchApp</string>
     <string name="patch_new_package">Modifică nume pachet nou</string>
     <string name="hint_patch_new_package">Introduceți un nume nou de pachet pentru aplicație</string>
     <string name="patch_override_target_sdk">Suprascrie target SDK</string>

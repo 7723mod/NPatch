@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Adicionar</string>
     <string name="install">Instalar</string>
@@ -151,7 +151,9 @@ Volte a modificar a aplicação para resolver este problema</string>
     <string name="patch_sigbypasslv1_desc">Adiciona redirecionamento Java IO e nativo openat/openat64 para que as leituras relacionadas com a assinatura usem o APK original</string>
     <string name="patch_sigbypasslv2_desc">Baseia-se no Básico restaurando o AppComponentFactory original e intercetando getPackageArchiveInfo / hasSigningCertificate para verificações mais rigorosas</string>
     <string name="patch_sigbypasslv3">Extremo</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Baseia-se no Alto intercetando o construtor PackageInfo(Parcel) para substituir assinaturas na desserialização por Binder</string>
+    <string name="patch_sigbypasslv4_desc">Ativa a filtragem seccomp v2 e redirecionamento de ficheiros por thread de confiança em ARM64, seguindo a abordagem do FunPatchApp</string>
     <string name="patch_new_package">Modificar com novo nome de pacote</string>
     <string name="hint_patch_new_package">Introduza um novo nome de pacote para a aplicação</string>
     <string name="patch_override_target_sdk">Substituir target SDK</string>

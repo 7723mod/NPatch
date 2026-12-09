@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Lêzêdekirin</string>
     <string name="install">Lêkirin</string>
@@ -148,7 +148,9 @@ Ji kerema xwe ji bo çareserkirina vê pirsgirêkê sepanê ji nû ve paç bikin
     <string name="patch_sigbypasslv1_desc">Beralîkirina Java IO û openat/openat64 ya xwemalî zêde dike da ku xwendinên têkildarî îmzeyê APKya resen bikar bînin</string>
     <string name="patch_sigbypasslv2_desc">Li ser Bingehîn ava dibe bi vegerandina AppComponentFactory ya resen û girtina getPackageArchiveInfo / hasSigningCertificate ji bo kontrolên hişktir</string>
     <string name="patch_sigbypasslv3">Zêde</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Li ser Bilind ava dibe bi girtina avakerê PackageInfo(Parcel) da ku îmze di rêyên vekirina Binderê de werin guhertin</string>
+    <string name="patch_sigbypasslv4_desc">Parzûna seccomp v2 û beralîkirina pelan a têla pêbawer li ser ARM64 çalak dike, bi referansa rêbaza FunPatchApp</string>
     <string name="patch_new_package">Navê pakêta nû paç bike</string>
     <string name="hint_patch_new_package">Ji bo sepanê navekî pakêtê yê nû binivîse</string>
     <string name="patch_override_target_sdk">Target SDKyê biguherîne</string>

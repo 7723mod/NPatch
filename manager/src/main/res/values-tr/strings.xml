@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Ekle</string>
     <string name="install">Düzenlemek</string>
@@ -150,7 +150,9 @@ Bu sorunu çözmek için lütfen uygulamayı yeniden yamalayın</string>
     <string name="patch_sigbypasslv1_desc">İmza ile ilgili dosya okumalarının orijinal APK\'yı kullanması için Java IO ve yerel openat/openat64 yönlendirmesi ekler</string>
     <string name="patch_sigbypasslv2_desc">Temel düzeye ek olarak orijinal AppComponentFactory\'yi geri yükler ve daha sıkı doğrulama yolları için getPackageArchiveInfo / hasSigningCertificate işlevlerini kancalar</string>
     <string name="patch_sigbypasslv3">Aşırı</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Yüksek düzeye ek olarak PackageInfo(Parcel) yapıcısını kancalar ve imzaları binder paket açma yollarında değiştirir</string>
+    <string name="patch_sigbypasslv4_desc">FunPatchApp yaklaşımını referans alarak ARM64\'te seccomp v2 filtrelemesini ve güvenilir iş parçacığı dosya yönlendirmesini etkinleştirir</string>
     <string name="patch_new_package">Yeni Paket Adıyla Yamala</string>
     <string name="hint_patch_new_package">Uygulama için yeni bir paket adı girin</string>
     <string name="patch_override_target_sdk">Target SDK\'yı geçersiz kıl</string>

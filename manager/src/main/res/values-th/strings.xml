@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Addไทย</string>
     <string name="install">ติดตั้ง</string>
@@ -148,7 +148,9 @@
     <string name="patch_sigbypasslv1_desc">เพิ่มการเปลี่ยนเส้นทาง Java IO และ openat/openat64 แบบเนทีฟเพื่อให้การอ่านไฟล์เกี่ยวกับลายเซ็นใช้ APK ต้นฉบับ</string>
     <string name="patch_sigbypasslv2_desc">ต่อยอดจากระดับพื้นฐานโดยคืนค่า AppComponentFactory ต้นฉบับและฮุก getPackageArchiveInfo / hasSigningCertificate สำหรับการตรวจสอบที่เข้มงวดขึ้น</string>
     <string name="patch_sigbypasslv3">ขั้นสูงสุด</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">ต่อยอดจากระดับสูงโดยฮุกตัวสร้าง PackageInfo(Parcel) เพื่อแทนที่ลายเซ็นผ่านเส้นทาง unparcel ของ Binder</string>
+    <string name="patch_sigbypasslv4_desc">เปิดใช้การกรอง seccomp v2 และการเปลี่ยนเส้นทางไฟล์ผ่านเธรดที่เชื่อถือได้บน ARM64 โดยอ้างอิงแนวทางจาก FunPatchApp</string>
     <string name="patch_new_package">แพตช์ชื่อแพ็กเกจใหม่</string>
     <string name="hint_patch_new_package">ป้อนชื่อแพ็กเกจใหม่สำหรับแอป</string>
     <string name="patch_override_target_sdk">แทนที่ target SDK</string>

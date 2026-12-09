@@ -131,8 +131,8 @@ class NewPatchViewModel : ViewModel() {
 
     fun setUseManager(value: Boolean) {
         useManager = value
-        if (!value && sigBypassLevel > Constants.SIGBYPASS_EXTREME) {
-            sigBypassLevel = Constants.SIGBYPASS_EXTREME
+        if (!value && sigBypassLevel > Constants.SIGBYPASS_SECCOMP) {
+            sigBypassLevel = Constants.SIGBYPASS_SECCOMP
         }
     }
 
@@ -179,7 +179,7 @@ class NewPatchViewModel : ViewModel() {
     private fun submitPatch() {
         Log.d(TAG, "Submit Patch")
         if (useManager) embeddedModules = emptyList()
-        val patchSigBypassLevel = sigBypassLevel.coerceAtMost(Constants.SIGBYPASS_EXTREME)
+        val patchSigBypassLevel = sigBypassLevel.coerceAtMost(Constants.SIGBYPASS_SECCOMP)
         val patchHideLibs =
             hideLibs && patchSigBypassLevel > Constants.SIGBYPASS_NONE
         val patchVersionCode = overrideVersionCodeValue.toIntOrNull()?.takeIf { it > 0 } ?: 1

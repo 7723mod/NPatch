@@ -66,4 +66,18 @@ public class CliParameterTest {
         assertEquals(1, apkPaths.size());
         assertEquals("app.apk", apkPaths.get(0));
     }
+
+    @Test
+    public void testSeccompLevelAcceptedInIntegratedAndManagerModes() throws Exception {
+        NPatch integrated = new NPatch(new JavaLogger(), "-l", "4", "-m", "mod.apk", "app.apk");
+        assertFalse("Lv4 Seccomp should be valid in integrated mode", (boolean) getFieldValue(integrated, "usageError"));
+        assertEquals(4, (int) getFieldValue(integrated, "sigbypassLevel"));
+
+        NPatch managed = new NPatch(new JavaLogger(), "-l", "4", "--manager", "app.apk");
+        assertFalse("Lv4 Seccomp should be valid in manager mode", (boolean) getFieldValue(managed, "usageError"));
+        assertEquals(4, (int) getFieldValue(managed, "sigbypassLevel"));
+
+        NPatch invalid = new NPatch(new JavaLogger(), "-l", "5", "--manager", "app.apk");
+        assertTrue("Levels above Lv4 should be rejected", (boolean) getFieldValue(invalid, "usageError"));
+    }
 }

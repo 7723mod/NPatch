@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Dodaj</string>
     <string name="install">Instaliraj</string>
@@ -148,7 +148,9 @@ Ponovno zakrpajte aplikaciju kako biste riješili ovaj problem</string>
     <string name="patch_sigbypasslv1_desc">Dodaje Java IO i nativno preusmjeravanje openat/openat64 tako da čitanja vezana uz potpis koriste izvorni APK</string>
     <string name="patch_sigbypasslv2_desc">Nadograđuje Osnovnu razinu vraćanjem izvornog AppComponentFactory i presretanjem getPackageArchiveInfo / hasSigningCertificate za strože provjere</string>
     <string name="patch_sigbypasslv3">Ekstremno</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Nadograđuje Visoku razinu presretanjem konstruktora PackageInfo(Parcel) radi zamjene potpisa kroz Binder raspakiravanje</string>
+    <string name="patch_sigbypasslv4_desc">Omogućuje seccomp v2 filtriranje i preusmjeravanje datoteka pouzdane niti na ARM64, prema pristupu iz FunPatchAppa</string>
     <string name="patch_new_package">Zakrpaj novo ime paketa</string>
     <string name="hint_patch_new_package">Unesite novo ime paketa za aplikaciju</string>
     <string name="patch_override_target_sdk">Nadjačaj target SDK</string>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Dodaj</string>
     <string name="install">Zainstaluj</string>
@@ -151,7 +151,9 @@ Spatchuj ponownie, aby rozwiązać ten problem</string>
     <string name="patch_sigbypasslv1_desc">Dodaje przekierowanie Java IO oraz natywne openat/openat64, aby odczyty związane z podpisem korzystały z oryginalnego APK</string>
     <string name="patch_sigbypasslv2_desc">Rozbudowuje poziom Podstawowy przez przywrócenie oryginalnej klasy AppComponentFactory i podpięcie getPackageArchiveInfo / hasSigningCertificate dla surowszej weryfikacji</string>
     <string name="patch_sigbypasslv3">Ekstremalny</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Rozbudowuje poziom Wysoki przez podpięcie konstruktora PackageInfo(Parcel), podmieniając podpisy podczas odczytu z Binder Parcel</string>
+    <string name="patch_sigbypasslv4_desc">Włącza filtrowanie seccomp v2 i przekierowanie plików zaufanego wątku na ARM64, wzorując się na rozwiązaniu FunPatchApp</string>
     <string name="patch_new_package">Zmień nazwę pakietu</string>
     <string name="hint_patch_new_package">Wprowadź nową nazwę pakietu dla aplikacji</string>
     <string name="patch_override_target_sdk">Nadpisz target SDK</string>

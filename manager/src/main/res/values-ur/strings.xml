@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">شامل کریں۔ </string>
     <string name="install">Install</string>
@@ -149,7 +149,9 @@
     <string name="patch_sigbypasslv1_desc">Java IO اور مقامی openat/openat64 ری ڈائریکشن شامل کرتا ہے تاکہ دستخط سے متعلق فائل ریڈز اصل APK استعمال کریں</string>
     <string name="patch_sigbypasslv2_desc">بنیادی سطح پر تعمیر کرتے ہوئے اصل AppComponentFactory کو بحال کرتا ہے اور سخت جانچ کے لیے getPackageArchiveInfo / hasSigningCertificate کو ہک کرتا ہے</string>
     <string name="patch_sigbypasslv3">انتہائی</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">اعلیٰ سطح پر تعمیر کرتے ہوئے PackageInfo(Parcel) کنسٹرکٹر کو ہک کرتا ہے تاکہ بائنڈر ان پارسلنگ راستوں میں دستخط بدلے جائیں</string>
+    <string name="patch_sigbypasslv4_desc">FunPatchApp کے طریقہ کار کے مطابق ARM64 پر seccomp v2 فلٹرنگ اور قابلِ اعتماد تھریڈ فائل ری ڈائریکشن فعال کرتا ہے</string>
     <string name="patch_new_package">نیا پیکیج نام پیچ کریں</string>
     <string name="hint_patch_new_package">ایپ کے لیے نیا پیکیج نام درج کریں</string>
     <string name="patch_override_target_sdk">target SDK اوور رائیڈ کریں</string>

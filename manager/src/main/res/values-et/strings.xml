@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Lisama</string>
     <string name="install">Installige</string>
@@ -148,7 +148,9 @@ Selle probleemi lahendamiseks paigake rakendus uuesti</string>
     <string name="patch_sigbypasslv1_desc">Lisab Java IO ja natiivse openat/openat64 ümbersuunamise, et allkirjaga seotud faililugemised kasutaksid algset APK-d</string>
     <string name="patch_sigbypasslv2_desc">Ehitab Põhitasemele, taastades algse AppComponentFactory ja haakides getPackageArchiveInfo / hasSigningCertificate rangemaks kontrolliks</string>
     <string name="patch_sigbypasslv3">Äärmuslik</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Ehitab Kõrgele tasemele, haakides PackageInfo(Parcel) konstruktori, et asendada allkirjad Binderi lahtipakkimisel</string>
+    <string name="patch_sigbypasslv4_desc">Lubab seccomp v2 filtreerimise ja usaldusväärse lõime failiümbersuunamise ARM64-s FunPatchAppi lähenemise järgi</string>
     <string name="patch_new_package">Paika uus paketinimi</string>
     <string name="hint_patch_new_package">Sisestage rakendusele uus paketinimi</string>
     <string name="patch_override_target_sdk">Alista target SDK</string>

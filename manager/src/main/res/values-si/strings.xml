@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">එකතු කරන්න</string>
     <string name="install">ස්ථාපනය කරන්න</string>
@@ -149,7 +149,9 @@
     <string name="patch_sigbypasslv1_desc">අත්සනට අදාළ ගොනු කියවීම් මුල් APK භාවිතා කරන පරිදි Java IO සහ ස්වදේශීය openat/openat64 යළි-යොමු කිරීම එක් කරයි</string>
     <string name="patch_sigbypasslv2_desc">මුල් AppComponentFactory ප්‍රතිසාධනය කිරීමෙන් සහ දැඩි පරීක්ෂණ සඳහා getPackageArchiveInfo / hasSigningCertificate හුක් කිරීමෙන් මූලික මට්ටම මත ගොඩනඟයි</string>
     <string name="patch_sigbypasslv3">අතිශය</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Binder unparceling මාර්ග හරහා අත්සන් ප්‍රතිස්ථාපනය කිරීමට PackageInfo(Parcel) නිර්මාපකය හුක් කිරීමෙන් ඉහළ මට්ටම මත ගොඩනඟයි</string>
+    <string name="patch_sigbypasslv4_desc">FunPatchApp ප්‍රවේශය ඇසුරින් ARM64 මත seccomp v2 පෙරීම සහ විශ්වාසදායක නූල් ගොනු යළි-යොමු කිරීම සක්‍රීය කරයි</string>
     <string name="patch_new_package">නව පැකේජ නාමය පැච් කරන්න</string>
     <string name="hint_patch_new_package">යෙදුම සඳහා නව පැකේජ නාමයක් ඇතුළත් කරන්න</string>
     <string name="patch_override_target_sdk">target SDK අභිබවා යන්න</string>

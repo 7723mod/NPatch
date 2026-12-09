@@ -151,7 +151,9 @@
     <string name="patch_sigbypasslv1_desc">Java IO とネイティブ openat/openat64 リダイレクトを追加し、署名関連ファイルの読み取りを元の APK に向けます</string>
     <string name="patch_sigbypasslv2_desc">Basic を基盤に元の AppComponentFactory を復元し、getPackageArchiveInfo / hasSigningCertificate などより厳格な検証パスをフックします</string>
     <string name="patch_sigbypasslv3">Extreme</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">High を基盤に PackageInfo(Parcel) コンストラクタをフックし、Binder のアンパーセル経路全体で署名を置換します</string>
+    <string name="patch_sigbypasslv4_desc">FunPatchApp の実装を参考に、ARM64 で seccomp v2 フィルタリングと trusted-thread ファイルリダイレクトを有効にします</string>
     <string name="patch_new_package">新しいパッケージ名をパッチ</string>
     <string name="hint_patch_new_package">新しいパッケージ名を入力</string>
     <string name="patch_override_target_sdk">targetSdk を上書き</string>

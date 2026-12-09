@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Thêm vào</string>
     <string name="install">Cài đặt</string>
@@ -148,7 +148,9 @@ Vui lòng vá lại để giải quyết vấn đề này</string>
     <string name="patch_sigbypasslv1_desc">Thêm chuyển hướng Java IO và openat/openat64 gốc để các lần đọc tệp liên quan đến chữ ký sử dụng APK gốc</string>
     <string name="patch_sigbypasslv2_desc">Dựa trên Cơ bản bằng cách khôi phục AppComponentFactory gốc và hook getPackageArchiveInfo / hasSigningCertificate cho các bước kiểm tra chặt chẽ hơn</string>
     <string name="patch_sigbypasslv3">Cực hạn</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Dựa trên Cao bằng cách hook hàm tạo PackageInfo(Parcel) để thay thế chữ ký qua các đường dẫn giải tuần tự hóa Binder</string>
+    <string name="patch_sigbypasslv4_desc">Bật lọc seccomp v2 và chuyển hướng tệp luồng tin cậy trên ARM64, tham khảo cách triển khai của FunPatchApp</string>
     <string name="patch_new_package">Vá tên gói mới</string>
     <string name="hint_patch_new_package">Nhập tên gói mới cho ứng dụng</string>
     <string name="patch_override_target_sdk">Ghi đè target SDK</string>

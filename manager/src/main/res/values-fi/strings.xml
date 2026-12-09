@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Lisätä</string>
     <string name="install">Asenna</string>
@@ -148,7 +148,9 @@ Paikkaa sovellus uudelleen ratkaistaksesi ongelman</string>
     <string name="patch_sigbypasslv1_desc">Lisää Java IO- ja natiivin openat/openat64-uudelleenohjauksen, jotta allekirjoitukseen liittyvät tiedostoluvut käyttävät alkuperäistä APK:ta</string>
     <string name="patch_sigbypasslv2_desc">Rakentaa Perus-tason päälle palauttamalla alkuperäisen AppComponentFactoryn ja koukkaamalla getPackageArchiveInfo / hasSigningCertificate tiukempia tarkistuksia varten</string>
     <string name="patch_sigbypasslv3">Äärimmäinen</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Rakentaa Korkea-tason päälle koukkaamalla PackageInfo(Parcel)-muodostimen allekirjoitusten korvaamiseksi Binder-purun läpi</string>
+    <string name="patch_sigbypasslv4_desc">Ottaa käyttöön seccomp v2 -suodatuksen ja luotetun säikeen tiedostouudelleenohjauksen ARM64:ssä FunPatchAppin tapaan</string>
     <string name="patch_new_package">Paikkaa uusi pakettinimi</string>
     <string name="hint_patch_new_package">Syötä uusi pakettinimi sovellukselle</string>
     <string name="patch_override_target_sdk">Ohita target SDK</string>

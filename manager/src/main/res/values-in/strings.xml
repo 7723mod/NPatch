@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Tambah</string>
     <string name="install">Install</string>
@@ -148,7 +148,9 @@ Silakan tambal ulang untuk mengatasi masalah ini</string>
     <string name="patch_sigbypasslv1_desc">Menambahkan pengalihan Java IO dan openat/openat64 asli agar pembacaan file terkait tanda tangan menggunakan APK asli</string>
     <string name="patch_sigbypasslv2_desc">Dibangun di atas Dasar dengan memulihkan AppComponentFactory asli dan mengaitkan getPackageArchiveInfo / hasSigningCertificate untuk pemeriksaan yang lebih ketat</string>
     <string name="patch_sigbypasslv3">Ekstrem</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Dibangun di atas Tinggi dengan mengaitkan konstruktor PackageInfo(Parcel) agar tanda tangan diganti di jalur unparceling binder</string>
+    <string name="patch_sigbypasslv4_desc">Mengaktifkan penyaringan seccomp v2 dan pengalihan file thread tepercaya pada ARM64, mengacu pada pendekatan FunPatchApp</string>
     <string name="patch_new_package">Tambal Nama Paket Baru</string>
     <string name="hint_patch_new_package">Masukkan nama paket baru untuk aplikasi</string>
     <string name="patch_override_target_sdk">Timpa target SDK</string>

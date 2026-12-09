@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">যোগ করুন</string>
     <string name="install">ইনস্টল করুন</string>
@@ -149,7 +149,9 @@
     <string name="patch_sigbypasslv1_desc">Java IO এবং নেটিভ openat/openat64 রিডাইরেকশন যোগ করে যাতে স্বাক্ষর-সম্পর্কিত ফাইল পড়া মূল APK ব্যবহার করে</string>
     <string name="patch_sigbypasslv2_desc">কঠোর যাচাইয়ের জন্য মূল AppComponentFactory পুনরুদ্ধার করে এবং getPackageArchiveInfo / hasSigningCertificate হুক করে মৌলিকের উপর ভিত্তি করে তৈরি</string>
     <string name="patch_sigbypasslv3">চরম</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">PackageInfo(Parcel) কনস্ট্রাক্টর হুক করে উচ্চের উপর ভিত্তি করে তৈরি যাতে বাইন্ডার আনপার্সেলিং পথে স্বাক্ষর প্রতিস্থাপিত হয়</string>
+    <string name="patch_sigbypasslv4_desc">FunPatchApp-এর পদ্ধতি অনুসরণ করে ARM64-এ seccomp v2 ফিল্টারিং এবং বিশ্বস্ত-থ্রেড ফাইল রিডাইরেকশন সক্রিয় করে</string>
     <string name="patch_new_package">নতুন প্যাকেজ নাম প্যাচ করুন</string>
     <string name="hint_patch_new_package">অ্যাপের জন্য একটি নতুন প্যাকেজ নাম লিখুন</string>
     <string name="patch_override_target_sdk">target SDK ওভাররাইড করুন</string>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Hozzáadás</string>
     <string name="install">Telepítés</string>
@@ -148,7 +148,9 @@ Patcheld újra az alkalmazást a probléma megoldásához</string>
     <string name="patch_sigbypasslv1_desc">Java IO és natív openat/openat64 átirányítást ad hozzá, hogy az aláírással kapcsolatos fájlolvasások az eredeti APK-t használják</string>
     <string name="patch_sigbypasslv2_desc">Az Alap szintre épít az eredeti AppComponentFactory visszaállításával és a getPackageArchiveInfo / hasSigningCertificate hookolásával szigorúbb ellenőrzésekhez</string>
     <string name="patch_sigbypasslv3">Extrém</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">A Magas szintre épít a PackageInfo(Parcel) konstruktor hookolásával az aláírások cseréjéhez a Binder kicsomagolás során</string>
+    <string name="patch_sigbypasslv4_desc">Bekapcsolja a seccomp v2 szűrést és a megbízható szálú fájlátirányítást ARM64-en, a FunPatchApp megoldása alapján</string>
     <string name="patch_new_package">Új csomagnév patchelése</string>
     <string name="hint_patch_new_package">Adj meg egy új csomagnevet az alkalmazásnak</string>
     <string name="patch_override_target_sdk">Target SDK felülírása</string>

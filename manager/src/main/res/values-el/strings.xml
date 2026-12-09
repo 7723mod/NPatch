@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Προσθήκη</string>
     <string name="install">Εγκαταστήστε το</string>
@@ -148,7 +148,9 @@
     <string name="patch_sigbypasslv1_desc">Προσθέτει ανακατεύθυνση Java IO και εγγενή openat/openat64 ώστε οι αναγνώσεις αρχείων υπογραφής να χρησιμοποιούν το αρχικό APK</string>
     <string name="patch_sigbypasslv2_desc">Βασίζεται στο Βασικό επαναφέροντας το αρχικό AppComponentFactory και κάνοντας hook στα getPackageArchiveInfo / hasSigningCertificate για αυστηρότερους ελέγχους</string>
     <string name="patch_sigbypasslv3">Ακραίο</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Βασίζεται στο Υψηλό κάνοντας hook στον κατασκευαστή PackageInfo(Parcel) ώστε οι υπογραφές να αντικαθίστανται κατά την αποσειριοποίηση Binder</string>
+    <string name="patch_sigbypasslv4_desc">Ενεργοποιεί φιλτράρισμα seccomp v2 και ανακατεύθυνση αρχείων αξιόπιστου νήματος σε ARM64, βασισμένο στην προσέγγιση του FunPatchApp</string>
     <string name="patch_new_package">Τροποποίηση νέου ονόματος πακέτου</string>
     <string name="hint_patch_new_package">Εισαγάγετε ένα νέο όνομα πακέτου για την εφαρμογή</string>
     <string name="patch_override_target_sdk">Παράκαμψη target SDK</string>

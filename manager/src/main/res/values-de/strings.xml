@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Hinzufügen</string>
     <string name="install">Installieren</string>
@@ -150,7 +150,9 @@ Bitte erneut patchen, um dieses Problem zu beheben</string>
     <string name="patch_sigbypasslv1_desc">Fügt Java-IO- und native openat/openat64-Umleitung hinzu, sodass signaturbezogene Dateizugriffe die originale APK lesen</string>
     <string name="patch_sigbypasslv2_desc">Baut auf Basic auf: stellt die originale AppComponentFactory wieder her und hookt getPackageArchiveInfo / hasSigningCertificate</string>
     <string name="patch_sigbypasslv3">Extreme</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Baut auf High auf: hookt den PackageInfo(Parcel)-Konstruktor für Signaturen über Binder-Unparceling-Pfade</string>
+    <string name="patch_sigbypasslv4_desc">Aktiviert seccomp-v2-Filterung und Trusted-Thread-Dateiumleitung auf ARM64 nach dem Ansatz von FunPatchApp</string>
     <string name="patch_new_package">Neuen Paketnamen patchen</string>
     <string name="hint_patch_new_package">Neuen Paketnamen eingeben</string>
     <string name="patch_override_target_sdk">targetSdk überschreiben</string>

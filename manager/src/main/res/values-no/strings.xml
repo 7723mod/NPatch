@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add">Legge til</string>
     <string name="install">Installere</string>
@@ -148,7 +148,9 @@ Patch appen på nytt for å løse dette problemet</string>
     <string name="patch_sigbypasslv1_desc">Legger til Java IO og nativ openat/openat64-omdirigering slik at signaturrelatert fillesing bruker den opprinnelige APK-en</string>
     <string name="patch_sigbypasslv2_desc">Bygger på Grunnleggende ved å gjenopprette opprinnelig AppComponentFactory og hooke getPackageArchiveInfo / hasSigningCertificate for strengere kontroller</string>
     <string name="patch_sigbypasslv3">Ekstrem</string>
+    <string name="patch_sigbypasslv4">Seccomp</string>
     <string name="patch_sigbypasslv3_desc">Bygger på Høy ved å hooke PackageInfo(Parcel)-konstruktøren slik at signaturer erstattes på tvers av Binder-utpakking</string>
+    <string name="patch_sigbypasslv4_desc">Aktiverer seccomp v2-filtrering og filomdirigering via betrodd tråd på ARM64, basert på tilnærmingen i FunPatchApp</string>
     <string name="patch_new_package">Patch nytt pakkenavn</string>
     <string name="hint_patch_new_package">Skriv inn et nytt pakkenavn for appen</string>
     <string name="patch_override_target_sdk">Overstyr target SDK</string>
