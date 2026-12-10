@@ -38,7 +38,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nkbe.util.NeoPackageManager
-import nkbe.util.NeoPackageManager.AppInfo
 import nkbe.util.ShizukuApi
 import top.nkbe.npatch.R
 import top.nkbe.npatch.lspApp
@@ -134,7 +133,7 @@ fun DoPatchBody(
                             style = COUITheme.textStyles.headlineXS,
                         )
                         Text(
-                            text = viewModel.patchApp.app.packageName,
+                            text = viewModel.effectivePatchPackageName,
                             style = COUITheme.textStyles.bodyM,
                             color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
@@ -169,7 +168,7 @@ fun DoPatchBody(
                             style = COUITheme.textStyles.headlineXS,
                         )
                         Text(
-                            text = viewModel.patchApp.app.packageName,
+                            text = viewModel.effectivePatchPackageName,
                             style = COUITheme.textStyles.bodyM,
                             color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
@@ -275,13 +274,13 @@ fun DoPatchBody(
                 }
                 when (installation) {
                     NewPatchViewModel.InstallMethod.SYSTEM -> InstallDialog(
-                        patchApp = viewModel.patchApp,
+                        targetPackageName = viewModel.effectivePatchPackageName,
                         method = NeoPackageManager.InstallMethod.SYSTEM,
                         onFinish = onFinish,
                     )
 
                     NewPatchViewModel.InstallMethod.SHIZUKU -> InstallDialog(
-                        patchApp = viewModel.patchApp,
+                        targetPackageName = viewModel.effectivePatchPackageName,
                         method = NeoPackageManager.InstallMethod.SHIZUKU,
                         onFinish = onFinish,
                     )
@@ -379,25 +378,25 @@ fun UninstallConfirmationDialog(
 
 @Composable
 fun InstallDialog(
-    patchApp: AppInfo,
+    targetPackageName: String,
     method: NeoPackageManager.InstallMethod,
     onFinish: (Int, String?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var uninstallFirst by remember(method, patchApp.app.packageName) {
+    var uninstallFirst by remember(method, targetPackageName) {
         mutableStateOf(
             if (method == NeoPackageManager.InstallMethod.SHIZUKU) {
-                runCatching { ShizukuApi.isPackageInstalledWithoutPatch(patchApp.app.packageName) }.getOrDefault(false)
+                runCatching { ShizukuApi.isPackageInstalledWithoutPatch(targetPackageName) }.getOrDefault(false)
             } else {
-                checkIsApkFixedByLSP(context, patchApp.app.packageName)
+                checkIsApkFixedByLSP(context, targetPackageName)
             },
         )
     }
     var installing by remember { mutableStateOf(0) }
     var installStarted by remember { mutableStateOf(false) }
     suspend fun doInstall() {
-        Log.i(TAG, "Installing ${patchApp.app.packageName} with $method")
+        Log.i(TAG, "Installing $targetPackageName with $method")
         installStarted = true
         installing = 1
         val outcome = NeoPackageManager.install(method)
@@ -424,7 +423,7 @@ fun InstallDialog(
             var checkCount = 0
             var stillInstalled = true
             while (checkCount < 10) {
-                if (!checkIsApkFixedByLSP(context, patchApp.app.packageName)) {
+                if (!checkIsApkFixedByLSP(context, targetPackageName)) {
                     stillInstalled = false
                     break
                 }
@@ -464,9 +463,9 @@ fun InstallDialog(
         onConfirm = {
             if (method == NeoPackageManager.InstallMethod.SHIZUKU) {
                 scope.launch {
-                    Log.i(TAG, "Uninstalling app ${patchApp.app.packageName}")
+                    Log.i(TAG, "Uninstalling app $targetPackageName")
                     installing = 2
-                    val (status, message) = NeoPackageManager.uninstall(patchApp.app.packageName)
+                    val (status, message) = NeoPackageManager.uninstall(targetPackageName)
                     installing = 0
                     Log.i(TAG, "Uninstallation end: $status, $message")
                     if (status == PackageInstaller.STATUS_SUCCESS) {
@@ -477,7 +476,7 @@ fun InstallDialog(
                     } else {
                         uninstallLauncher.launch(
                             Intent(Intent.ACTION_DELETE).apply {
-                                data = "package:${patchApp.app.packageName}".toUri()
+                                data = "package:$targetPackageName".toUri()
                             },
                         )
                     }
@@ -485,7 +484,7 @@ fun InstallDialog(
             } else {
                 uninstallLauncher.launch(
                     Intent(Intent.ACTION_DELETE).apply {
-                        data = "package:${patchApp.app.packageName}".toUri()
+                        data = "package:$targetPackageName".toUri()
                     },
                 )
             }

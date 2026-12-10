@@ -23,6 +23,23 @@ data class ApkInstallSet(
         get() = entries.sumOf { it.file.length() }
 
     companion object {
+        fun readBasePackageName(apkFiles: List<File>): String? {
+            if (apkFiles.isEmpty()) return null
+            var fallbackPackageName: String? = null
+            for (file in apkFiles) {
+                if (!file.isFile) continue
+                val pair = runCatching { readManifestInfo(file) }.getOrNull() ?: continue
+                val pkg = pair.packageName?.takeIf(String::isNotBlank) ?: continue
+                if (pair.splitName.isNullOrBlank()) {
+                    return pkg
+                }
+                if (fallbackPackageName == null) {
+                    fallbackPackageName = pkg
+                }
+            }
+            return fallbackPackageName
+        }
+
         fun fromFiles(context: Context, apkFiles: List<File>): ApkInstallSet {
             if (apkFiles.isEmpty()) throw IOException("APK install set is empty")
             val canonicalFiles = apkFiles.map { file ->

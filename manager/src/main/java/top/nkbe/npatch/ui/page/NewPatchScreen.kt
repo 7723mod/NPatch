@@ -216,7 +216,7 @@ fun NewPatchScreen(
                 PatchState.PATCHING,
                 PatchState.FINISHED,
                 PatchState.ERROR -> NPatchTopAppBar(
-                    title = viewModel.patchApp.app.packageName,
+                    title = viewModel.effectivePatchPackageName,
                     scrollBehavior = scrollBehavior,
                     backdrop = backdrop,
                 )

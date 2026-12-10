@@ -45,6 +45,8 @@ class NewPatchViewModel : ViewModel() {
     var useManager by mutableStateOf(true)
         private set
     var newPackageName by mutableStateOf("")
+    var patchedPackageName by mutableStateOf("")
+        private set
     var overrideLabel by mutableStateOf("")
     var extractNativeLibs by mutableStateOf(false)
     var debuggable by mutableStateOf(false)
@@ -71,6 +73,9 @@ class NewPatchViewModel : ViewModel() {
         private set
     lateinit var patchOptions: Patcher.Options
         private set
+
+    val effectivePatchPackageName: String
+        get() = patchedPackageName.ifBlank { newPackageName.trim() }.ifBlank { patchApp.app.packageName }
 
     val logs = mutableStateListOf<Pair<Int, String>>()
     private val logger = object : Logger() {
@@ -107,6 +112,7 @@ class NewPatchViewModel : ViewModel() {
         patchState = PatchState.INIT
         useManager = true
         newPackageName = ""
+        patchedPackageName = ""
         overrideLabel = ""
         extractNativeLibs = false
         debuggable = false
@@ -145,6 +151,7 @@ class NewPatchViewModel : ViewModel() {
         patchApp = app
         patchState = PatchState.CONFIGURING
         newPackageName = app.app.packageName
+        patchedPackageName = ""
         overrideLabel = ""
         extractNativeLibs = false
         presetPermissions = emptySet()
@@ -184,6 +191,9 @@ class NewPatchViewModel : ViewModel() {
             hideLibs && patchSigBypassLevel > Constants.SIGBYPASS_NONE
         val patchVersionCode = overrideVersionCodeValue.toIntOrNull()?.takeIf { it > 0 } ?: 1
         val patchTargetSdk = overrideTargetSdkValue.toIntOrNull()?.takeIf { it > 0 } ?: 28
+        val resolvedNewPackage = newPackageName.trim().ifEmpty { patchApp.app.packageName }
+        newPackageName = resolvedNewPackage
+        patchedPackageName = resolvedNewPackage
         sigBypassLevel = patchSigBypassLevel
         hideLibs = patchHideLibs
         overrideVersionCodeValue = patchVersionCode.toString()
@@ -198,7 +208,7 @@ class NewPatchViewModel : ViewModel() {
             null,
             injectProvider,
             outputLog,
-            newPackageName,
+            resolvedNewPackage,
             useMicroG,
             patchHideLibs,
             usesCleartextTraffic,
@@ -206,7 +216,7 @@ class NewPatchViewModel : ViewModel() {
             patchTargetSdk
         )
         patchOptions = Patcher.Options(
-            newPackageName = newPackageName,
+            newPackageName = resolvedNewPackage,
             config = config,
             apkPaths = listOf(patchApp.app.sourceDir) + (patchApp.app.splitSourceDirs ?: emptyArray()),
             embeddedModules = embeddedModules.flatMap { listOf(it.app.sourceDir) + (it.app.splitSourceDirs ?: emptyArray()) },
@@ -223,7 +233,10 @@ class NewPatchViewModel : ViewModel() {
     private suspend fun launchPatch() {
         logger.i("Launch Patch")
         patchState = try {
-            Patcher.patch(logger, patchOptions)
+            val actualPackageName = Patcher.patch(logger, patchOptions)
+            if (!actualPackageName.isNullOrBlank()) {
+                patchedPackageName = actualPackageName
+            }
             PatchState.FINISHED
         } catch (t: Throwable) {
             logger.e(t.message.orEmpty())

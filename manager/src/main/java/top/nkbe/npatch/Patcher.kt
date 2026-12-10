@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import top.nkbe.npatch.config.Configs
 import top.nkbe.npatch.config.KeystorePreset
 import top.nkbe.npatch.config.MyKeyStore
+import top.nkbe.npatch.install.ApkInstallSet
 import top.nkbe.npatch.share.Constants
 import top.nkbe.npatch.share.PatchConfig
 import top.nkbe.npatch.patch.NPatch
@@ -143,8 +144,8 @@ object Patcher {
         }
     }
 
-    suspend fun patch(logger: Logger, options: Options) {
-        withContext(Dispatchers.IO) {
+    suspend fun patch(logger: Logger, options: Options): String? {
+        return withContext(Dispatchers.IO) {
             val inputApks = options.inputApks
             validateInputSet(inputApks)
             val outputsBeforePatch = currentPatchOutputs()
@@ -199,6 +200,7 @@ object Patcher {
                     logger.i("Patched archive is saved to ${root.uri.lastPathSegment}/$archiveName")
                 }
                 replaceInstallSet(apkFileList, apksArchive)
+                ApkInstallSet.readBasePackageName(apkFileList)
             } catch (error: Throwable) {
                 installDir.deleteRecursively()
                 throw error
