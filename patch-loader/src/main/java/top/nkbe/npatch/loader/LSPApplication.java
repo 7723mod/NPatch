@@ -332,6 +332,7 @@ public class LSPApplication {
 
         Startup.initXposed(false, ActivityThread.currentProcessName(), context.getApplicationInfo().dataDir, service);
         Startup.bootstrapXposed(false);
+        StartupDeopter.preDeoptLifecycleMethods();
 
         // Track appLoadedApk so its modern + legacy package lifecycle is driven
         // exactly once when realizeLoadedApk() builds the class loader below.
@@ -934,7 +935,8 @@ public class LSPApplication {
                 File profile = new File(profileDir, splitName == null ? "primary.prof" : splitName + ".split.prof");
 
                 try {
-                    // 如果已是 0 字節且唯讀，直接跳過
+                    // 如果已被轉成目錄（例如由 FPA/OPatch 遷移）或已是 0 字節且唯讀，直接跳過
+                    if (profile.isDirectory()) continue;
                     if (profile.exists() && profile.length() == 0 && !profile.canWrite()) continue;
                     // 自動將已存在的檔案內容清空或建立新檔
                     try (var ignored = new FileOutputStream(profile)) {
@@ -946,8 +948,24 @@ public class LSPApplication {
                     Log.e(TAG, "Failed to disable profile: " + profile.getName(), e);
                 }
             }
+            deleteRecursivelyQuietly(new File(context.getCacheDir(), "oat_primary"));
         } catch (Throwable e) {
             Log.w(TAG, "Failed to disable profile completely", e);
+        }
+    }
+
+    private static void deleteRecursivelyQuietly(File target) {
+        if (target == null || !target.exists()) return;
+        try {
+            File[] children = target.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursivelyQuietly(child);
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+        } catch (Throwable ignored) {
         }
     }
 
