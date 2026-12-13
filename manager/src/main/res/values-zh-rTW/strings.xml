@@ -212,7 +212,7 @@
     <string name="settings_keystore_password">密碼</string>
     <string name="settings_keystore_alias">別名</string>
     <string name="settings_keystore_alias_password">別名密碼</string>
-    <string name="settings_keystore_desc">設定金鑰庫 (BKS)</string>
+    <string name="settings_keystore_desc">設定金鑰庫 (JKS / PKCS12 / BKS)</string>
     <string name="settings_keystore_wrong_keystore">金鑰庫類型錯誤</string>
     <string name="settings_keystore_wrong_password">金鑰庫密碼錯誤</string>
     <string name="settings_keystore_wrong_alias">別名錯誤</string>

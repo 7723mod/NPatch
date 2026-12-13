@@ -214,7 +214,7 @@
     <string name="settings_keystore_password">Password</string>
     <string name="settings_keystore_alias">Alias</string>
     <string name="settings_keystore_alias_password">Alias password</string>
-    <string name="settings_keystore_desc">Set keystore (BKS)</string>
+    <string name="settings_keystore_desc">Set keystore (JKS / PKCS12 / BKS)</string>
     <string name="settings_keystore_wrong_keystore">Wrong type of keystore</string>
     <string name="settings_keystore_wrong_password">Wrong keystore password</string>
     <string name="settings_keystore_wrong_alias">Wrong alias name</string>

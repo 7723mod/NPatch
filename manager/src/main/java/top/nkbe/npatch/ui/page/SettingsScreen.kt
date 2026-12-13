@@ -83,9 +83,8 @@ import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.nkbe.npatch.patch.util.KeyStoreHelper
 import java.io.IOException
-import java.security.GeneralSecurityException
-import java.security.KeyStore
 
 private const val TAG = "SettingsScreen"
 
@@ -740,26 +739,20 @@ private fun KeyStore() {
                                 wrongKeystore = true
                                 return@DialogButtonBarAction
                             }
-                            val keyStore = KeyStore.getInstance("BKS")
                             try {
-                                MyKeyStore.tmpFile.inputStream().use { input ->
-                                    keyStore.load(input, password.toCharArray())
+                                KeyStoreHelper.loadPrivateKey(
+                                    MyKeyStore.tmpFile,
+                                    password.toCharArray(),
+                                    alias,
+                                    aliasPassword.toCharArray(),
+                                )
+                            } catch (e: KeyStoreHelper.KeyStoreLoadException) {
+                                when (e.kind) {
+                                    KeyStoreHelper.ErrorKind.INVALID_KEYSTORE -> wrongKeystore = true
+                                    KeyStoreHelper.ErrorKind.WRONG_PASSWORD -> wrongPassword = true
+                                    KeyStoreHelper.ErrorKind.WRONG_ALIAS -> wrongAliasName = true
+                                    KeyStoreHelper.ErrorKind.WRONG_ALIAS_PASSWORD -> wrongAliasPassword = true
                                 }
-                            } catch (e: IOException) {
-                                wrongKeystore = true
-                                if (e.message == "KeyStore integrity check failed.") {
-                                    wrongPassword = true
-                                }
-                                return@DialogButtonBarAction
-                            }
-                            if (!keyStore.containsAlias(alias)) {
-                                wrongAliasName = true
-                                return@DialogButtonBarAction
-                            }
-                            try {
-                                keyStore.getKey(alias, aliasPassword.toCharArray())
-                            } catch (e: GeneralSecurityException) {
-                                wrongAliasPassword = true
                                 return@DialogButtonBarAction
                             }
 

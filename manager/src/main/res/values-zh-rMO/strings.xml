@@ -161,7 +161,7 @@
     <string name="settings_keystore_password">开锁暗号</string>
     <string name="settings_keystore_alias">印章别名</string>
     <string name="settings_keystore_alias_password">别名暗号</string>
-    <string name="settings_keystore_desc">配置 BKS 格式的印章库喵</string>
+    <string name="settings_keystore_desc">配置 JKS / PKCS12 / BKS 格式的印章库喵</string>
     <string name="settings_keystore_wrong_keystore">印章库]对不上喵</string>
     <string name="settings_keystore_wrong_password">暗号对错啦喵呜！</string>
     <string name="settings_keystore_wrong_alias">这个名字没听过喵</string>

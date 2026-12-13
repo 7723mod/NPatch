@@ -12,6 +12,7 @@ import org.apache.commons.io.FilenameUtils
 import org.apache.commons.io.IOUtils
 import top.nkbe.npatch.patch.util.ApkSignatureHelper
 import top.nkbe.npatch.patch.util.JavaLogger
+import top.nkbe.npatch.patch.util.KeyStoreHelper
 import top.nkbe.npatch.patch.util.Logger
 import top.nkbe.npatch.patch.util.ManifestParser
 import top.nkbe.npatch.share.Constants
@@ -303,14 +304,13 @@ class NPatch(
         }
 
         val signatureKey: SignatureKey = try {
-            val keyStore = KeyStore.getInstance("BKS")
             val customKeystoreArgs = keystoreArgs
             if (useNpatchKeystore || (!useFpaKeystore && customKeystoreArgs == null)) {
                 logger.i("Signing apk with built-in NPatch keystore (V2+V3, minSdk $effectiveMinSdk)...")
-                loadBuiltinKey(keyStore, "assets/npatch.key", NPATCH_KEYSTORE_PASSWORD_ENC, NPATCH_KEY_ALIAS_ENC)
+                loadBuiltinKey("assets/npatch.key", NPATCH_KEYSTORE_PASSWORD_ENC, NPATCH_KEY_ALIAS_ENC)
             } else if (useFpaKeystore) {
                 logger.i("Signing apk with built-in FPA keystore (V2+V3, minSdk $effectiveMinSdk)...")
-                loadBuiltinKey(keyStore, "assets/fpa_app.key", FPA_KEYSTORE_PASSWORD_ENC, FPA_KEY_ALIAS_ENC)
+                loadBuiltinKey("assets/fpa_app.key", FPA_KEYSTORE_PASSWORD_ENC, FPA_KEY_ALIAS_ENC)
             } else {
                 logger.i("Signing apk with custom keystore (V2+V3, minSdk $effectiveMinSdk)...")
                 loadCustomKey(customKeystoreArgs!!)
@@ -708,11 +708,11 @@ class NPatch(
 
     @Throws(Exception::class)
     private fun loadBuiltinKey(
-        keyStore: KeyStore,
         keystoreResource: String,
         passwordToken: String,
         aliasToken: String,
     ): SignatureKey {
+        val keyStore = KeyStore.getInstance("BKS")
         val password = decodeSecretChars(passwordToken)
         try {
             val resourceStream = javaClass.classLoader.getResourceAsStream(keystoreResource)
@@ -732,13 +732,16 @@ class NPatch(
 
     @Throws(Exception::class)
     private fun loadCustomKey(args: List<String>): SignatureKey {
-        val keyStore = KeyStore.getInstance("BKS")
-        FileInputStream(args[0]).use { input ->
-            keyStore.load(input, args[1].toCharArray())
+        val storePassword = args[1].toCharArray()
+        val keyPassword = args[3].toCharArray()
+        try {
+            val loaded = KeyStoreHelper.loadPrivateKey(File(args[0]), storePassword, args[2], keyPassword)
+            logger.d("Loaded custom keystore (${loaded.format}) for alias '${args[2]}'")
+            return GenericSignatureKey(loaded.privateKey, loaded.certificateChain)
+        } finally {
+            Arrays.fill(storePassword, '\u0000')
+            Arrays.fill(keyPassword, '\u0000')
         }
-        val entry = keyStore.getEntry(args[2], KeyStore.PasswordProtection(args[3].toCharArray())) as KeyStore.PrivateKeyEntry
-        @Suppress("UNCHECKED_CAST")
-        return GenericSignatureKey(entry.privateKey, entry.certificateChain as Array<X509Certificate>)
     }
 
     @Throws(IOException::class)
