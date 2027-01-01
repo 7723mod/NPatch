@@ -356,10 +356,11 @@ object Patcher {
                 }
             }.getOrNull()
 
+            val splitName = pair?.splitName
             val desiredName = when {
                 pair == null -> apkFile.name
-                pair.splitName.isNullOrEmpty() -> "base.apk"
-                else -> "split_${pair.splitName.replace(Regex("[^A-Za-z0-9._-]"), "_")}.apk"
+                splitName.isNullOrEmpty() -> "base.apk"
+                else -> "split_${splitName.replace(Regex("[^A-Za-z0-9._-]"), "_")}.apk"
             }
 
             var finalName = desiredName

@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 val androidSourceCompatibility = rootProject.extra["androidSourceCompatibility"] as JavaVersion
 val androidTargetCompatibility = rootProject.extra["androidTargetCompatibility"] as JavaVersion
 
@@ -14,6 +16,12 @@ java {
             java.srcDirs("libs/manifest-editor/lib/src/main/java")
             resources.srcDirs("libs/manifest-editor/lib/src/main")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(androidTargetCompatibility.toString()))
     }
 }
 

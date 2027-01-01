@@ -154,7 +154,7 @@ class NewPatchViewModel : ViewModel() {
             if (pair != null) {
                 hasSubProcesses = pair.hasIsolatedOrMultiProcessComponents()
                 subProcessCount = pair.getIsolatedOrMultiProcessCount()
-                subProcesses = pair.getIsolatedOrMultiProcessComponents()
+                subProcesses = pair.isolatedOrMultiProcessComponents
             } else {
                 hasSubProcesses = false
                 subProcessCount = 0

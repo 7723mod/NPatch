@@ -474,7 +474,8 @@ object NeoPackageManager {
                 // 2. Fallback: Parse individual candidate APKs to support selecting multiple standalone base APKs
                 val parsedCandidates = candidates.mapNotNull { file ->
                     val pair = readManifestInfo(file) ?: return@mapNotNull null
-                    Triple(file, pair.packageName, pair.splitName)
+                    val pkgName = pair.packageName ?: return@mapNotNull null
+                    Triple(file, pkgName, pair.splitName)
                 }
 
                 val baseCandidates = parsedCandidates.filter { it.third.isNullOrBlank() }

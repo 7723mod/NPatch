@@ -42,10 +42,11 @@ data class ApkInstallSet(
             // Step 1: Parse AndroidManifest.xml of all APKs via fast lightweight AXML parser.
             val manifestInfos = canonicalFiles.map { file ->
                 val pair = readManifestInfo(file)
-                if (pair.packageName.isNullOrBlank()) {
+                val packageName = pair.packageName
+                if (packageName.isNullOrBlank()) {
                     throw IOException("APK manifest has no package name: ${file.name}")
                 }
-                ManifestApk(file = file, packageName = pair.packageName, splitName = pair.splitName)
+                ManifestApk(file = file, packageName = packageName, splitName = pair.splitName)
             }
 
             // Step 2: Find the unique base APK (splitName is null or empty).
