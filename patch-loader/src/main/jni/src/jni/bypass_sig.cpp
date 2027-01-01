@@ -23,7 +23,10 @@
 #include <atomic>
 #include <cctype>
 #include <cerrno>
+#include <charconv>
 #include <cstdio>
+#include <string_view>
+#include <type_traits>
 #include <fcntl.h>
 #include <link.h>
 #include <linux/memfd.h>
@@ -91,25 +94,25 @@ namespace lspd {
     static void *statx_target = nullptr;
     static void *fopen_target = nullptr;
     static void *dl_iterate_phdr_target = nullptr;
-    static OpenAtFn openat_backup = nullptr;
-    static OpenAtFn openat64_backup = nullptr;
-    static OpenFn open_backup = nullptr;
-    static OpenFn open64_backup = nullptr;
-    static Open2Fn __open_2_backup = nullptr;
-    static AccessFn access_backup = nullptr;
-    static ReadlinkFn readlink_backup = nullptr;
-    static ReadlinkAtFn readlinkat_backup = nullptr;
-    static RealpathFn realpath_backup = nullptr;
-    static StatFn stat_backup = nullptr;
-    static StatFn lstat_backup = nullptr;
-    static Stat64Fn stat64_backup = nullptr;
-    static Stat64Fn lstat64_backup = nullptr;
-    static FstatAtFn fstatat_backup = nullptr;
-    static FstatAt64Fn fstatat64_backup = nullptr;
-    static StatFsFn statfs_backup = nullptr;
-    static StatxFn statx_backup = nullptr;
-    static FopenFn fopen_backup = nullptr;
-    static DlIteratePhdrFn dl_iterate_phdr_backup = nullptr;
+    static std::atomic<OpenAtFn> openat_backup{nullptr};
+    static std::atomic<OpenAtFn> openat64_backup{nullptr};
+    static std::atomic<OpenFn> open_backup{nullptr};
+    static std::atomic<OpenFn> open64_backup{nullptr};
+    static std::atomic<Open2Fn> __open_2_backup{nullptr};
+    static std::atomic<AccessFn> access_backup{nullptr};
+    static std::atomic<ReadlinkFn> readlink_backup{nullptr};
+    static std::atomic<ReadlinkAtFn> readlinkat_backup{nullptr};
+    static std::atomic<RealpathFn> realpath_backup{nullptr};
+    static std::atomic<StatFn> stat_backup{nullptr};
+    static std::atomic<StatFn> lstat_backup{nullptr};
+    static std::atomic<Stat64Fn> stat64_backup{nullptr};
+    static std::atomic<Stat64Fn> lstat64_backup{nullptr};
+    static std::atomic<FstatAtFn> fstatat_backup{nullptr};
+    static std::atomic<FstatAt64Fn> fstatat64_backup{nullptr};
+    static std::atomic<StatFsFn> statfs_backup{nullptr};
+    static std::atomic<StatxFn> statx_backup{nullptr};
+    static std::atomic<FopenFn> fopen_backup{nullptr};
+    static std::atomic<DlIteratePhdrFn> dl_iterate_phdr_backup{nullptr};
     static bool openat_hook_installed = false;
     static bool openat64_hook_installed = false;
     static bool open_hook_installed = false;
@@ -463,32 +466,89 @@ namespace lspd {
         if (line == nullptr || entry == nullptr) {
             return false;
         }
+
+        std::string_view sv(line);
+        while (!sv.empty() && (sv.back() == '\n' || sv.back() == '\r')) {
+            sv.remove_suffix(1);
+        }
+
+        auto skip_ws = [](std::string_view& s) {
+            while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) {
+                s.remove_prefix(1);
+            }
+        };
+        auto next_token = [&](std::string_view& s) -> std::string_view {
+            skip_ws(s);
+            size_t len = 0;
+            while (len < s.size() && s[len] != ' ' && s[len] != '\t') {
+                ++len;
+            }
+            std::string_view tok = s.substr(0, len);
+            s.remove_prefix(len);
+            return tok;
+        };
+
+        skip_ws(sv);
         unsigned long start = 0;
         unsigned long end = 0;
         unsigned long offset = 0;
         unsigned long long inode = 0;
-        char perms[5] = {0};
-        char dev[32] = {0};
-        char path[PATH_MAX] = {0};
-        int fields = sscanf(line, "%lx-%lx %4s %lx %31s %llu %4095s",
-                            &start, &end, perms, &offset, dev, &inode, path);
-        if (fields < 4) {
+
+        auto [p1, ec1] = std::from_chars(sv.data(), sv.data() + sv.size(), start, 16);
+        if (ec1 != std::errc{} || p1 == sv.data() + sv.size() || *p1 != '-') {
             return false;
         }
+        auto [p2, ec2] = std::from_chars(p1 + 1, sv.data() + sv.size(), end, 16);
+        if (ec2 != std::errc{} || (p2 < sv.data() + sv.size() && *p2 != ' ' && *p2 != '\t')) {
+            return false;
+        }
+        sv.remove_prefix(static_cast<size_t>(p2 - sv.data()));
+
+        std::string_view perms_tok = next_token(sv);
+        if (perms_tok.empty() || perms_tok.size() >= sizeof(entry->perms)) {
+            return false;
+        }
+
+        std::string_view offset_tok = next_token(sv);
+        if (offset_tok.empty()) {
+            return false;
+        }
+        auto [p3, ec3] = std::from_chars(offset_tok.data(), offset_tok.data() + offset_tok.size(),
+                                         offset, 16);
+        if (ec3 != std::errc{} || p3 != offset_tok.data() + offset_tok.size()) {
+            return false;
+        }
+
         entry->start = static_cast<uintptr_t>(start);
         entry->end = static_cast<uintptr_t>(end);
         entry->offset = offset;
-        entry->inode = fields >= 6 ? inode : 0;
-        strncpy(entry->perms, perms, sizeof(entry->perms) - 1);
-        entry->perms[sizeof(entry->perms) - 1] = '\0';
-        if (fields >= 5) {
-            strncpy(entry->dev, dev, sizeof(entry->dev) - 1);
-            entry->dev[sizeof(entry->dev) - 1] = '\0';
+        memcpy(entry->perms, perms_tok.data(), perms_tok.size());
+        entry->perms[perms_tok.size()] = '\0';
+
+        std::string_view dev_tok = next_token(sv);
+        if (!dev_tok.empty()) {
+            const size_t dev_len = std::min(dev_tok.size(), sizeof(entry->dev) - 1);
+            memcpy(entry->dev, dev_tok.data(), dev_len);
+            entry->dev[dev_len] = '\0';
         } else {
             entry->dev[0] = '\0';
         }
-        if (fields >= 7) {
-            copy_path(entry->path, path);
+
+        std::string_view inode_tok = next_token(sv);
+        if (!inode_tok.empty()) {
+            auto [p4, ec4] = std::from_chars(inode_tok.data(), inode_tok.data() + inode_tok.size(),
+                                             inode, 10);
+            entry->inode = (ec4 == std::errc{} && p4 == inode_tok.data() + inode_tok.size())
+                           ? inode : 0;
+        } else {
+            entry->inode = 0;
+        }
+
+        skip_ws(sv);
+        if (!sv.empty()) {
+            const size_t path_len = std::min(sv.size(), sizeof(entry->path) - 1);
+            memcpy(entry->path, sv.data(), path_len);
+            entry->path[path_len] = '\0';
         } else {
             entry->path[0] = '\0';
         }
@@ -578,25 +638,26 @@ namespace lspd {
         return true;
     }
 
-    static bool map_path_matches_target(const char* path) {
-        if (path == nullptr || path[0] == '\0') {
+    static bool map_path_matches_target(const char* path, const std::string& target_path) {
+        if (path == nullptr || path[0] == '\0' || target_path.empty()) {
             return false;
         }
-        if (targetApkPath.empty()) {
-            return false;
-        }
-        if (strcmp(path, targetApkPath.c_str()) == 0) {
-            return true;
-        }
-        size_t target_len = targetApkPath.size();
-        return strncmp(path, targetApkPath.c_str(), target_len) == 0
-               && strcmp(path + target_len, " (deleted)") == 0;
+        return PathMatchesTarget(path, target_path.c_str(), target_path.size());
     }
 
     static std::string rewrite_apk_inode_maps_content(const std::string& content) {
+        std::string target_snapshot;
+        std::string redirect_snapshot;
+        {
+            std::scoped_lock lock(g_path_mutex);
+            target_snapshot = targetApkPath;
+            redirect_snapshot = redirectApkPath;
+        }
+
         char redirect_dev[32] = {0};
         unsigned long long redirect_inode = 0;
-        if (!stat_path_for_maps(redirectApkPath, redirect_dev, sizeof(redirect_dev), &redirect_inode)) {
+        if (target_snapshot.empty()
+            || !stat_path_for_maps(redirect_snapshot, redirect_dev, sizeof(redirect_dev), &redirect_inode)) {
             return content;
         }
 
@@ -612,7 +673,7 @@ namespace lspd {
             pos = has_newline ? end + 1 : end;
 
             MapEntry entry;
-            if (parse_maps_entry(line.c_str(), &entry) && map_path_matches_target(entry.path)) {
+            if (parse_maps_entry(line.c_str(), &entry) && map_path_matches_target(entry.path, target_snapshot)) {
                 char rewritten[PATH_MAX + 128];
                 snprintf(rewritten, sizeof(rewritten),
                          "%012lx-%012lx %s %08lx %s %llu %s",
@@ -1168,7 +1229,7 @@ namespace lspd {
                 if (sanitized_fd >= 0) {
                     FILE* fp = fdopen(sanitized_fd, mode);
                     if (fp != nullptr) {
-                        LOGD("SigBypass: Serve sanitized fopen for %s", pathname);
+                        LOGD("SigBypass: Serve sanitized fopen for {}", pathname);
                         g_fopen_reentry = false;
                         return fp;
                     }
@@ -1179,7 +1240,7 @@ namespace lspd {
             if (candidate != pathname && candidate != nullptr
                     && should_redirect_apk_contents(caller_pc)) {
                 redirected_path = candidate;
-                LOGD("SigBypass: Redirecting fopen('%s') -> '%s'", pathname, redirected_path);
+                LOGD("SigBypass: Redirecting fopen('{}') -> '{}'", pathname, redirected_path);
             }
             g_fopen_reentry = false;
         }
@@ -1190,7 +1251,8 @@ namespace lspd {
     static int hooked_openat(int dirfd, const char* pathname, int flags, ...) {
         va_list ap;
         va_start(ap, flags);
-        const int result = hooked_openat_impl(openat_backup, "openat", dirfd, pathname, flags, ap,
+        const int result = hooked_openat_impl(openat_backup.load(std::memory_order_acquire),
+                                              "openat", dirfd, pathname, flags, ap,
                                               __builtin_return_address(0));
         va_end(ap);
         return result;
@@ -1199,7 +1261,8 @@ namespace lspd {
     static int hooked_open(const char* pathname, int flags, ...) {
         va_list ap;
         va_start(ap, flags);
-        const int result = hooked_open_impl(open_backup, "open", pathname, flags, ap,
+        const int result = hooked_open_impl(open_backup.load(std::memory_order_acquire),
+                                            "open", pathname, flags, ap,
                                             __builtin_return_address(0));
         va_end(ap);
         return result;
@@ -1208,7 +1271,8 @@ namespace lspd {
     static int hooked_open64(const char* pathname, int flags, ...) {
         va_list ap;
         va_start(ap, flags);
-        const int result = hooked_open_impl(open64_backup, "open64", pathname, flags, ap,
+        const int result = hooked_open_impl(open64_backup.load(std::memory_order_acquire),
+                                            "open64", pathname, flags, ap,
                                             __builtin_return_address(0));
         va_end(ap);
         return result;
@@ -1236,21 +1300,24 @@ namespace lspd {
             g_openat_reentry = false;
         }
 
-        if (__open_2_backup == nullptr) {
+        const auto backup = __open_2_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
-        int result = __open_2_backup(redirected_path, flags);
+        int result = backup(redirected_path, flags);
 
         return result;
     }
 
     static FILE* hooked_fopen(const char* pathname, const char* mode) {
-        return hooked_fopen_impl(fopen_backup, pathname, mode, __builtin_return_address(0));
+        return hooked_fopen_impl(fopen_backup.load(std::memory_order_acquire),
+                                 pathname, mode, __builtin_return_address(0));
     }
 
     static int hooked_access(const char* pathname, int mode) {
-        if (access_backup == nullptr) {
+        const auto backup = access_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1260,11 +1327,12 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        return access_backup(redirected_path, mode);
+        return backup(redirected_path, mode);
     }
 
     static ssize_t hooked_readlink(const char* pathname, char* buf, size_t bufsiz) {
-        if (readlink_backup == nullptr) {
+        const auto backup = readlink_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1281,7 +1349,7 @@ namespace lspd {
 
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        ssize_t rc = readlink_backup(redirected_path, buf, bufsiz);
+        ssize_t rc = backup(redirected_path, buf, bufsiz);
         if (rc > 0) {
             std::string mapped(buf, static_cast<size_t>(rc));
             std::string mapped_storage;
@@ -1294,7 +1362,8 @@ namespace lspd {
     }
 
     static ssize_t hooked_readlinkat(int dirfd, const char* pathname, char* buf, size_t bufsiz) {
-        if (readlinkat_backup == nullptr) {
+        const auto backup = readlinkat_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1322,7 +1391,7 @@ namespace lspd {
         const char* redirected_path = get_visible_or_redirected_path(effective_path.path(),
                                                                      false,
                                                                      &redirected_path_storage);
-        ssize_t rc = readlinkat_backup(effective_path.dirfd, redirected_path, buf, bufsiz);
+        ssize_t rc = backup(effective_path.dirfd, redirected_path, buf, bufsiz);
         if (rc > 0) {
             std::string raw(buf, static_cast<size_t>(rc));
             std::string mapped_storage;
@@ -1335,7 +1404,8 @@ namespace lspd {
     }
 
     static char* hooked_realpath(const char* pathname, char* resolved_path) {
-        if (realpath_backup == nullptr) {
+        const auto backup = realpath_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return nullptr;
         }
@@ -1345,7 +1415,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        char* result = realpath_backup(redirected_path, resolved_path);
+        char* result = backup(redirected_path, resolved_path);
         if (result == nullptr) {
             return nullptr;
         }
@@ -1365,7 +1435,8 @@ namespace lspd {
     }
 
     static int hooked_stat(const char* pathname, struct stat* st) {
-        if (stat_backup == nullptr) {
+        const auto backup = stat_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1375,7 +1446,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        int rc = stat_backup(redirected_path, st);
+        int rc = backup(redirected_path, st);
         if (rc == 0) {
             rewrite_stat_like_result(pathname, st);
         }
@@ -1383,7 +1454,8 @@ namespace lspd {
     }
 
     static int hooked_lstat(const char* pathname, struct stat* st) {
-        if (lstat_backup == nullptr) {
+        const auto backup = lstat_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1393,7 +1465,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        int rc = lstat_backup(redirected_path, st);
+        int rc = backup(redirected_path, st);
         if (rc == 0) {
             rewrite_stat_like_result(pathname, st);
         }
@@ -1401,7 +1473,8 @@ namespace lspd {
     }
 
     static int hooked_stat64(const char* pathname, struct stat64* st) {
-        if (stat64_backup == nullptr) {
+        const auto backup = stat64_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1411,7 +1484,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        int rc = stat64_backup(redirected_path, st);
+        int rc = backup(redirected_path, st);
         if (rc == 0) {
             rewrite_stat_like_result(pathname, st);
         }
@@ -1419,7 +1492,8 @@ namespace lspd {
     }
 
     static int hooked_lstat64(const char* pathname, struct stat64* st) {
-        if (lstat64_backup == nullptr) {
+        const auto backup = lstat64_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1429,7 +1503,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        int rc = lstat64_backup(redirected_path, st);
+        int rc = backup(redirected_path, st);
         if (rc == 0) {
             rewrite_stat_like_result(pathname, st);
         }
@@ -1437,7 +1511,8 @@ namespace lspd {
     }
 
     static int hooked_fstatat(int dirfd, const char* pathname, struct stat* st, int flags) {
-        if (fstatat_backup == nullptr) {
+        const auto backup = fstatat_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1452,7 +1527,7 @@ namespace lspd {
                                         });
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(effective_path.path(), false, &redirected_path_storage);
-        int rc = fstatat_backup(effective_path.dirfd, redirected_path, st, flags);
+        int rc = backup(effective_path.dirfd, redirected_path, st, flags);
         if (rc == 0) {
             rewrite_stat_like_result(effective_path.path(), st);
         }
@@ -1460,7 +1535,8 @@ namespace lspd {
     }
 
     static int hooked_fstatat64(int dirfd, const char* pathname, struct stat64* st, int flags) {
-        if (fstatat64_backup == nullptr) {
+        const auto backup = fstatat64_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1475,7 +1551,7 @@ namespace lspd {
                                         });
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(effective_path.path(), false, &redirected_path_storage);
-        int rc = fstatat64_backup(effective_path.dirfd, redirected_path, st, flags);
+        int rc = backup(effective_path.dirfd, redirected_path, st, flags);
         if (rc == 0) {
             rewrite_stat_like_result(effective_path.path(), st);
         }
@@ -1493,7 +1569,8 @@ namespace lspd {
     // OriginApkHelper.java), so a plain fstat() on it reports the correct, real mode without
     // any rewriting here.
     static int hooked_statfs(const char* pathname, struct statfs* st) {
-        if (statfs_backup == nullptr) {
+        const auto backup = statfs_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1503,11 +1580,12 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        return statfs_backup(redirected_path, st);
+        return backup(redirected_path, st);
     }
 
     static int hooked_statx(int dirfd, const char* pathname, int flags, unsigned int mask, struct statx* stx) {
-        if (statx_backup == nullptr) {
+        const auto backup = statx_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
@@ -1517,7 +1595,7 @@ namespace lspd {
         }
         std::string redirected_path_storage;
         const char* redirected_path = get_visible_or_redirected_path(pathname, false, &redirected_path_storage);
-        int rc = statx_backup(dirfd, redirected_path, flags, mask, stx);
+        int rc = backup(dirfd, redirected_path, flags, mask, stx);
         if (rc == 0) {
             rewrite_statx_result(pathname, stx);
         }
@@ -1546,27 +1624,29 @@ namespace lspd {
 
     static int hooked_dl_iterate_phdr(int (*callback)(struct dl_phdr_info*, size_t, void*),
                                       void* data) {
-        if (dl_iterate_phdr_backup == nullptr) {
+        const auto backup = dl_iterate_phdr_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return 0;
         }
         if (!g_lib_hide_enabled || callback == nullptr) {
-            return dl_iterate_phdr_backup(callback, data);
+            return backup(callback, data);
         }
 
         DlIteratePhdrCallbackContext context = {
                 .callback = callback,
                 .data = data,
         };
-        return dl_iterate_phdr_backup(sanitized_dl_iterate_phdr_callback, &context);
+        return backup(sanitized_dl_iterate_phdr_callback, &context);
     }
 
     int IteratePhdrUnfiltered(int (*callback)(struct dl_phdr_info*, size_t, void*), void* data) {
         if (callback == nullptr) {
             return 0;
         }
-        if (dl_iterate_phdr_backup != nullptr) {
-            return dl_iterate_phdr_backup(callback, data);
+        if (const auto backup = dl_iterate_phdr_backup.load(std::memory_order_acquire);
+            backup != nullptr) {
+            return backup(callback, data);
         }
         return dl_iterate_phdr(callback, data);
     }
@@ -1576,7 +1656,8 @@ namespace lspd {
     static int hooked_openat64(int dirfd, const char* pathname, int flags, ...) {
         va_list ap;
         va_start(ap, flags);
-        const int result = hooked_openat_impl(openat64_backup, "openat64", dirfd, pathname, flags, ap,
+        const int result = hooked_openat_impl(openat64_backup.load(std::memory_order_acquire),
+                                              "openat64", dirfd, pathname, flags, ap,
                                               __builtin_return_address(0));
         va_end(ap);
         return result;
@@ -1585,7 +1666,7 @@ namespace lspd {
     static bool install_openat_hook(const char* symbol_name,
                                     int (*replacement)(int, const char*, int, ...),
                                     void** target_slot,
-                                    OpenAtFn* backup_slot,
+                                    std::atomic<OpenAtFn>* backup_slot,
                                     bool* installed_slot) {
         // 路徑可重複刷新，但 native hook 只安裝一次，避免多次 inline hook 弄亂備援鏈。
         if (*installed_slot) {
@@ -1598,12 +1679,13 @@ namespace lspd {
             return false;
         }
 
-        if (HookInline(symbol, reinterpret_cast<void*>(replacement),
-                       reinterpret_cast<void**>(backup_slot)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(symbol, reinterpret_cast<void*>(replacement), &backup_raw) != 0) {
             LOGE("SigBypass: Failed to hook {}", symbol_name);
             return false;
         }
 
+        backup_slot->store(reinterpret_cast<OpenAtFn>(backup_raw), std::memory_order_release);
         *target_slot = symbol;
         *installed_slot = true;
         LOGI("SigBypass: Hooked {}", symbol_name);
@@ -1613,7 +1695,7 @@ namespace lspd {
     static bool install_open_hook(const char* symbol_name,
                                   int (*replacement)(const char*, int, ...),
                                   void** target_slot,
-                                  OpenFn* backup_slot,
+                                  std::atomic<OpenFn>* backup_slot,
                                   bool* installed_slot) {
         if (*installed_slot) {
             return true;
@@ -1625,12 +1707,13 @@ namespace lspd {
             return false;
         }
 
-        if (HookInline(symbol, reinterpret_cast<void*>(replacement),
-                       reinterpret_cast<void**>(backup_slot)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(symbol, reinterpret_cast<void*>(replacement), &backup_raw) != 0) {
             LOGE("SigBypass: Failed to hook {}", symbol_name);
             return false;
         }
 
+        backup_slot->store(reinterpret_cast<OpenFn>(backup_raw), std::memory_order_release);
         *target_slot = symbol;
         *installed_slot = true;
         LOGI("SigBypass: Hooked {}", symbol_name);
@@ -1648,12 +1731,13 @@ namespace lspd {
             return false;
         }
 
-        if (HookInline(symbol, reinterpret_cast<void*>(hooked___open_2),
-                       reinterpret_cast<void**>(&__open_2_backup)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(symbol, reinterpret_cast<void*>(hooked___open_2), &backup_raw) != 0) {
             LOGE("SigBypass: Failed to hook __open_2");
             return false;
         }
 
+        __open_2_backup.store(reinterpret_cast<Open2Fn>(backup_raw), std::memory_order_release);
         __open_2_target = symbol;
         __open_2_hook_installed = true;
         LOGI("SigBypass: Hooked __open_2");
@@ -1671,12 +1755,13 @@ namespace lspd {
             return false;
         }
 
-        if (HookInline(symbol, reinterpret_cast<void*>(hooked_fopen),
-                       reinterpret_cast<void**>(&fopen_backup)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(symbol, reinterpret_cast<void*>(hooked_fopen), &backup_raw) != 0) {
             LOGE("SigBypass: Failed to hook fopen");
             return false;
         }
 
+        fopen_backup.store(reinterpret_cast<FopenFn>(backup_raw), std::memory_order_release);
         fopen_target = symbol;
         fopen_hook_installed = true;
         LOGI("SigBypass: Hooked fopen");
@@ -1687,7 +1772,7 @@ namespace lspd {
     static bool install_plain_hook(const char* symbol_name,
                                    void* replacement,
                                    void** target_slot,
-                                   Fn* backup_slot,
+                                   std::atomic<Fn>* backup_slot,
                                    bool* installed_slot) {
         if (*installed_slot) {
             return true;
@@ -1697,10 +1782,12 @@ namespace lspd {
             LOGW("SigBypass: Symbol {} not found", symbol_name);
             return false;
         }
-        if (HookInline(symbol, replacement, reinterpret_cast<void**>(backup_slot)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(symbol, replacement, &backup_raw) != 0) {
             LOGE("SigBypass: Failed to hook {}", symbol_name);
             return false;
         }
+        backup_slot->store(reinterpret_cast<Fn>(backup_raw), std::memory_order_release);
         *target_slot = symbol;
         *installed_slot = true;
         LOGI("SigBypass: Hooked {}", symbol_name);
@@ -1718,7 +1805,7 @@ namespace lspd {
     // Not every bionic revision is guaranteed to export this symbol dynamically, so resolution can
     // fail; callers fall back to the previous per-symbol family when it does, never losing coverage.
     using InternalOpenAtFn = int (*)(int, const char*, int, int);
-    static InternalOpenAtFn openat_chokepoint_backup = nullptr;
+    static std::atomic<InternalOpenAtFn> openat_chokepoint_backup{nullptr};
     static bool openat_chokepoint_hook_installed = false;
 
     static void* resolve_openat_chokepoint() {
@@ -1752,11 +1839,12 @@ namespace lspd {
             g_openat_reentry = false;
         }
 
-        if (openat_chokepoint_backup == nullptr) {
+        const auto backup = openat_chokepoint_backup.load(std::memory_order_acquire);
+        if (backup == nullptr) {
             errno = ENOSYS;
             return -1;
         }
-        return openat_chokepoint_backup(dirfd, redirected_path, flags, mode);
+        return backup(dirfd, redirected_path, flags, mode);
     }
 
     static bool install_openat_chokepoint_hook() {
@@ -1769,12 +1857,14 @@ namespace lspd {
                  "falling back to per-symbol hooks");
             return false;
         }
-        if (HookInline(target, reinterpret_cast<void*>(hooked_openat_chokepoint),
-                       reinterpret_cast<void**>(&openat_chokepoint_backup)) != 0) {
+        void* backup_raw = nullptr;
+        if (HookInline(target, reinterpret_cast<void*>(hooked_openat_chokepoint), &backup_raw) != 0) {
             LOGW("SigBypass: failed to install __openat chokepoint hook, "
                  "falling back to per-symbol hooks");
             return false;
         }
+        openat_chokepoint_backup.store(reinterpret_cast<InternalOpenAtFn>(backup_raw),
+                                       std::memory_order_release);
         openat_chokepoint_hook_installed = true;
         LOGI("SigBypass: native APK redirect installed via __openat chokepoint");
         return true;
@@ -1795,6 +1885,10 @@ namespace lspd {
         lsplant::JUTFString strOrig(env, jOrigApkPath);
         lsplant::JUTFString strRedirect(env, jCacheApkPath);
 
+        std::string target_log;
+        std::string redirect_log;
+        std::string pkg_log;
+        bool hide_log = false;
         {
             std::scoped_lock lock(g_path_mutex);
             minimal_file_hook_mode = minimal_file_hook_mode || minimal;
@@ -1807,15 +1901,19 @@ namespace lspd {
                 lsplant::JUTFString strPkg(env, jPkgName);
                 currentPackageName = strPkg.get();
             }
+            target_log = targetApkPath;
+            redirect_log = redirectApkPath;
+            pkg_log = currentPackageName;
+            hide_log = g_lib_hide_enabled;
         }
 
-        if (g_lib_hide_enabled) {
+        if (hide_log) {
             dobby_set_anon_vma_name(kHideLibsAnonVmaName);
         }
 
         LOGI("Enable OpenAt Hook: {} -> {} (Pkg: {}, Hide: {})",
-             targetApkPath.c_str(), redirectApkPath.c_str(), currentPackageName.c_str(),
-             g_lib_hide_enabled);
+             target_log.c_str(), redirect_log.c_str(), pkg_log.c_str(),
+             hide_log);
 
         bool openat_ok = true;
         bool openat64_ok = true;
@@ -1936,6 +2034,10 @@ namespace lspd {
         lsplant::JUTFString strOrig(env, jOrigApkPath);
         lsplant::JUTFString strRedirect(env, jCacheApkPath);
 
+        std::string target_log;
+        std::string redirect_log;
+        std::string pkg_log;
+        bool hide_log = false;
         {
             std::scoped_lock lock(g_path_mutex);
             g_lib_hide_enabled = g_lib_hide_enabled || hide;
@@ -1947,13 +2049,17 @@ namespace lspd {
                 lsplant::JUTFString strPkg(env, jPkgName);
                 currentPackageName = strPkg.get();
             }
+            target_log = targetApkPath;
+            redirect_log = redirectApkPath;
+            pkg_log = currentPackageName;
+            hide_log = g_lib_hide_enabled;
         }
 
         LOGI("SigBypass: Seccomp companion armed: {} -> {} (Pkg: {}, Hide: {}, libc file inline hooks: 0)",
-             targetApkPath.c_str(), redirectApkPath.c_str(), currentPackageName.c_str(),
-             g_lib_hide_enabled);
+             target_log.c_str(), redirect_log.c_str(), pkg_log.c_str(),
+             hide_log);
 
-        if (g_lib_hide_enabled) {
+        if (hide_log) {
             dobby_set_anon_vma_name(kHideLibsAnonVmaName);
             PrepareLibHideSnapshots();
             const bool was_installed = dl_iterate_phdr_hook_installed;

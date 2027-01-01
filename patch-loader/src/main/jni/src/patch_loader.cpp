@@ -33,6 +33,7 @@
 #include "elf/symbol_cache.h"
 #include "utils/jni_helper.hpp"
 
+#include <cerrno>
 #include <fcntl.h>
 #include <linux/memfd.h>
 #include <random>
@@ -68,9 +69,29 @@ namespace lspd {
             close(fd);
             return -1;
         }
-        if (size > 0 && write(fd, data, size) != static_cast<ssize_t>(size)) {
-            close(fd);
-            return -1;
+        if (size > 0) {
+            if (data == nullptr) {
+                close(fd);
+                return -1;
+            }
+            const auto* cursor = static_cast<const char*>(data);
+            size_t remaining = size;
+            while (remaining > 0) {
+                const ssize_t written = write(fd, cursor, remaining);
+                if (written < 0) {
+                    if (errno == EINTR) {
+                        continue;
+                    }
+                    close(fd);
+                    return -1;
+                }
+                if (written == 0) {
+                    close(fd);
+                    return -1;
+                }
+                cursor += written;
+                remaining -= static_cast<size_t>(written);
+            }
         }
         if (lseek(fd, 0, SEEK_SET) < 0) {
             close(fd);

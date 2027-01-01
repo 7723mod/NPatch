@@ -53,8 +53,16 @@ inline int GetAndroidApiLevel() {
 }
 
 inline std::string GetNativeBridgeSignature() {
-    const auto &obfs_map = ConfigBridge::GetInstance()->obfuscation_map();
-    static auto signature = obfs_map.at("org.lsposed.lspd.nativebridge.");
+    static const std::string signature = [] {
+        static constexpr char kDefaultPrefix[] = "org.lsposed.lspd.nativebridge.";
+        if (auto *bridge = ConfigBridge::GetInstance()) {
+            const auto &obfs_map = bridge->obfuscation_map();
+            if (auto it = obfs_map.find(kDefaultPrefix); it != obfs_map.end()) {
+                return it->second;
+            }
+        }
+        return std::string(kDefaultPrefix);
+    }();
     return signature;
 }
 

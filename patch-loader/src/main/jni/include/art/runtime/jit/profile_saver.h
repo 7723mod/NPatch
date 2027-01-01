@@ -29,7 +29,7 @@ private:
     inline static auto execve_ =
         "execve"_sym.hook->*[]<Backup auto backup>(const char *pathname, const char *argv[],
                                                    char *const envp[]) static -> int {
-        if (strstr(pathname, "dex2oat")) {
+        if (pathname != nullptr && argv != nullptr && strstr(pathname, "dex2oat") != nullptr) {
             size_t count = 0;
             while (argv[count++] != nullptr);
             std::unique_ptr<const char *[]> new_args = std::make_unique<const char *[]>(count + 1);
