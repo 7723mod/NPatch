@@ -16,6 +16,7 @@
 #include "sig_bypass_paths.h"
 #include "utils/hook_helper.hpp"
 #include "utils/jni_helper.hpp"
+#include "dobby.h"
 #include <dlfcn.h>
 #include <algorithm>
 #include <array>
@@ -548,12 +549,15 @@ namespace lspd {
         return nullptr;
     }
 
+    static constexpr char kHideLibsAnonVmaName[] = "dalvik-jit-code-cache";
+
     static bool is_anonymous_executable_line(const char* line, const MapEntry& entry) {
         if (line == nullptr) {
             return false;
         }
         bool executable = strstr(entry.perms, "r-xp") != nullptr || strstr(entry.perms, "--xp") != nullptr;
-        return executable && entry.path[0] == '\0';
+        return executable && (entry.path[0] == '\0'
+                              || strcmp(entry.path, "[anon:dalvik-jit-code-cache]") == 0);
     }
 
     static bool stat_path_for_maps(const std::string& path, char* out_dev, size_t out_dev_size,
@@ -1805,6 +1809,10 @@ namespace lspd {
             }
         }
 
+        if (g_lib_hide_enabled) {
+            dobby_set_anon_vma_name(kHideLibsAnonVmaName);
+        }
+
         LOGI("Enable OpenAt Hook: {} -> {} (Pkg: {}, Hide: {})",
              targetApkPath.c_str(), redirectApkPath.c_str(), currentPackageName.c_str(),
              g_lib_hide_enabled);
@@ -1881,10 +1889,16 @@ namespace lspd {
                                          &stat_target, &stat_backup, &stat_hook_installed);
             lstat_ok = install_plain_hook("lstat", reinterpret_cast<void*>(hooked_lstat),
                                           &lstat_target, &lstat_backup, &lstat_hook_installed);
-            stat64_ok = install_plain_hook("stat64", reinterpret_cast<void*>(hooked_stat64),
-                                           &stat64_target, &stat64_backup, &stat64_hook_installed);
-            lstat64_ok = install_plain_hook("lstat64", reinterpret_cast<void*>(hooked_lstat64),
-                                            &lstat64_target, &lstat64_backup, &lstat64_hook_installed);
+            void* stat64_symbol = dlsym(RTLD_DEFAULT, "stat64");
+            if (stat64_symbol != nullptr && stat64_symbol != stat_target) {
+                stat64_ok = install_plain_hook("stat64", reinterpret_cast<void*>(hooked_stat64),
+                                               &stat64_target, &stat64_backup, &stat64_hook_installed);
+            }
+            void* lstat64_symbol = dlsym(RTLD_DEFAULT, "lstat64");
+            if (lstat64_symbol != nullptr && lstat64_symbol != lstat_target) {
+                lstat64_ok = install_plain_hook("lstat64", reinterpret_cast<void*>(hooked_lstat64),
+                                                &lstat64_target, &lstat64_backup, &lstat64_hook_installed);
+            }
             statfs_ok = install_plain_hook("statfs", reinterpret_cast<void*>(hooked_statfs),
                                            &statfs_target, &statfs_backup, &statfs_hook_installed);
             statx_ok = install_plain_hook("statx", reinterpret_cast<void*>(hooked_statx),
@@ -1940,6 +1954,7 @@ namespace lspd {
              g_lib_hide_enabled);
 
         if (g_lib_hide_enabled) {
+            dobby_set_anon_vma_name(kHideLibsAnonVmaName);
             PrepareLibHideSnapshots();
             const bool was_installed = dl_iterate_phdr_hook_installed;
             install_plain_hook("dl_iterate_phdr",
