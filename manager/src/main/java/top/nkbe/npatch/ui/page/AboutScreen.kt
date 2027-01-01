@@ -25,11 +25,15 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,13 +55,17 @@ import top.nkbe.npatch.BuildConfig
 import top.nkbe.npatch.R
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
+import top.nkbe.npatch.ui.util.LocalSnackbarHost
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.util.backgroundAwareColor
 import top.nkbe.npatch.ui.util.rememberBlurBackdrop
+import top.nkbe.npatch.update.AppUpdateManager
+import top.nkbe.npatch.update.ManualCheckResult
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.SnackbarHost
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
@@ -79,9 +87,15 @@ private data class AboutLink(
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val snackbarHost = LocalSnackbarHost.current
+    val scope = rememberCoroutineScope()
     val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur = true)
+    var updateStatusSummary by remember { mutableStateOf<String?>(null) }
+    val upToDateMsg = stringResource(R.string.update_up_to_date)
+    val checkFailedFormat = stringResource(R.string.update_check_failed)
     NPatchScaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
             NPatchTopAppBar(
                 title = stringResource(R.string.home_about),
@@ -117,6 +131,33 @@ fun AboutScreen(onBack: () -> Unit) {
             ) {
                 item {
                     ModuleIntroCard(onWebsiteClick = { context.openUri(ABOUT_WEBSITE_URL) })
+                }
+
+                item {
+                    UpdateCheckCard(
+                        statusSummary = updateStatusSummary,
+                        onCheckClick = {
+                            if (AppUpdateManager.isChecking) return@UpdateCheckCard
+                            scope.launch {
+                                when (val result = AppUpdateManager.checkManually()) {
+                                    is ManualCheckResult.UpdateAvailable -> {
+                                        updateStatusSummary = null
+                                    }
+
+                                    is ManualCheckResult.UpToDate -> {
+                                        updateStatusSummary = upToDateMsg
+                                        snackbarHost.showSnackbar(upToDateMsg)
+                                    }
+
+                                    is ManualCheckResult.Failed -> {
+                                        val msg = String.format(checkFailedFormat, result.message)
+                                        updateStatusSummary = msg
+                                        snackbarHost.showSnackbar(msg)
+                                    }
+                                }
+                            }
+                        },
+                    )
                 }
 
                 item {
@@ -224,6 +265,37 @@ private fun InfoChip(text: String) {
             .background(backgroundAwareColor(COUITheme.colorScheme.containerTheme))
             .padding(horizontal = 12.dp, vertical = 4.dp)
     )
+}
+
+@Composable
+private fun UpdateCheckCard(
+    statusSummary: String?,
+    onCheckClick: () -> Unit,
+) {
+    val isChecking = AppUpdateManager.isChecking
+    val defaultSummary = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = backgroundAwareCardColors(),
+    ) {
+        ArrowPreference(
+            title = stringResource(R.string.update_check_title),
+            summary = when {
+                isChecking -> stringResource(R.string.update_checking)
+                !statusSummary.isNullOrBlank() -> statusSummary
+                else -> defaultSummary
+            },
+            startAction = {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    modifier = Modifier.padding(end = 6.dp),
+                    contentDescription = null,
+                    tint = COUITheme.colorScheme.labelPrimary,
+                )
+            },
+            onClick = onCheckClick,
+        )
+    }
 }
 
 @Composable

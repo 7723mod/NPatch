@@ -394,4 +394,20 @@
     <string name="patch_custom_permissions">自訂權限</string>
     <string name="patch_custom_permissions_hint">輸入權限全名，多個請用換行或逗號分隔</string>
     <string name="enable_install_activity_title">啟用安裝活動</string>
+    <string name="settings_auto_check_update">自動檢查更新</string>
+    <string name="settings_auto_check_update_summary">啟動時靜默檢查 GitHub Releases 新版本</string>
+    <string name="update_check_title">檢查更新</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_up_to_date">目前已是最新版本</string>
+    <string name="update_check_failed">檢查更新失敗：%1$s</string>
+    <string name="update_available_title">發現新版本</string>
+    <string name="update_current_version">目前版本：%1$s</string>
+    <string name="update_download_install">下載並安裝</string>
+    <string name="update_open_github">前往 GitHub</string>
+    <string name="update_ignore_version">忽略此版本</string>
+    <string name="update_downloading">正在下載 %1$s / %2$s（%3$d%%）</string>
+    <string name="update_downloading_unknown">正在下載 %1$s…</string>
+    <string name="update_installing">正在準備安裝…</string>
+    <string name="update_install_permission_required">請先允許安裝未知應用程式，然後點擊重試以安裝已下載的更新。</string>
+    <string name="update_retry">重試</string>
 </resources>

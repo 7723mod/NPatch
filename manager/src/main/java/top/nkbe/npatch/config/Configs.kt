@@ -102,4 +102,14 @@ object Configs {
     var keepAlive by delegateStateOf(lspApp.prefs.getBoolean(PREFS_KEEP_ALIVE, false)) {
         lspApp.prefs.edit().putBoolean(PREFS_KEEP_ALIVE, it).apply()
     }
+
+    private const val PREFS_AUTO_CHECK_UPDATE = "auto_check_update"
+    var autoCheckUpdate by delegateStateOf(lspApp.prefs.getBoolean(PREFS_AUTO_CHECK_UPDATE, true)) {
+        lspApp.prefs.edit().putBoolean(PREFS_AUTO_CHECK_UPDATE, it).apply()
+    }
+
+    private const val PREFS_IGNORED_UPDATE_TAG = "ignored_update_tag"
+    var ignoredUpdateTag by delegateStateOf(lspApp.prefs.getString(PREFS_IGNORED_UPDATE_TAG, "") ?: "") {
+        lspApp.prefs.edit().putString(PREFS_IGNORED_UPDATE_TAG, it).apply()
+    }
 }

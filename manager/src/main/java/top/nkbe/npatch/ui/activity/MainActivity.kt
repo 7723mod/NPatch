@@ -57,6 +57,7 @@ import top.nkbe.npatch.config.BottomBarStyle
 import top.nkbe.npatch.config.Configs
 import top.nkbe.npatch.config.ThemeConfig
 import top.nkbe.npatch.config.ThemeMode
+import top.nkbe.npatch.ui.component.AppUpdateDialog
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
 import top.nkbe.npatch.ui.component.NPatchDialog
@@ -355,6 +356,8 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+
+                        AppUpdateDialog()
                     }
                 }
             }

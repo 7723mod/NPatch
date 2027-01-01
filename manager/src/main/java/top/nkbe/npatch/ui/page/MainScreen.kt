@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.lsposed.manager.ui.compose.repository.RepositoryScreen
 import top.nkbe.npatch.config.BottomBarStyle
+import top.nkbe.npatch.update.AppUpdateManager
 import top.nkbe.npatch.ui.component.FloatingBottomBarMode
 import top.nkbe.npatch.ui.component.FloatingGlassBottomBar
 import top.nkbe.npatch.ui.component.FloatingGlassBottomBarIcon
@@ -144,6 +145,10 @@ fun MainScreen(
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
             .collect(onSelectedTabChange)
+    }
+
+    LaunchedEffect(Unit) {
+        AppUpdateManager.checkOnStartupIfNeeded()
     }
 
     CompositionLocalProvider(

@@ -401,4 +401,20 @@
     <string name="patch_perm_install_packages_desc">android.permission.REQUEST_INSTALL_PACKAGES</string>
     <string name="patch_custom_permissions">Custom permissions</string>
     <string name="patch_custom_permissions_hint">Enter full permission names, separated by newlines or commas</string>
+    <string name="settings_auto_check_update">Auto-check for updates</string>
+    <string name="settings_auto_check_update_summary">Check GitHub Releases silently on startup</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">Already on the latest version</string>
+    <string name="update_check_failed">Update check failed: %1$s</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_current_version">Current version: %1$s</string>
+    <string name="update_download_install">Download &amp; install</string>
+    <string name="update_open_github">Open in GitHub</string>
+    <string name="update_ignore_version">Ignore this version</string>
+    <string name="update_downloading">Downloading %1$s / %2$s (%3$d%%)</string>
+    <string name="update_downloading_unknown">Downloading %1$s…</string>
+    <string name="update_installing">Preparing installation…</string>
+    <string name="update_install_permission_required">Please allow installing unknown apps, then tap Retry to install the downloaded update.</string>
+    <string name="update_retry">Retry</string>
 </resources>

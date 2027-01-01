@@ -198,4 +198,5 @@ dependencies {
     debugImplementation(npatch.androidx.customview)
     debugImplementation(npatch.androidx.customview.poolingcontainer)
 
+    testImplementation("junit:junit:4.13.2")
 }

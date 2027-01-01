@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
@@ -160,6 +161,7 @@ fun SettingsScreen() {
                             colors = backgroundAwareCardColors(),
                         ) {
                             DnsPreference()
+                            AutoCheckUpdatePreference()
                         }
                     }
                 }
@@ -272,6 +274,21 @@ private fun DnsPreference() {
             )
         )
     }
+}
+
+@Composable
+private fun AutoCheckUpdatePreference() {
+    var autoCheckUpdate by remember { mutableStateOf(Configs.autoCheckUpdate) }
+    SwitchPreference(
+        title = stringResource(R.string.settings_auto_check_update),
+        summary = stringResource(R.string.settings_auto_check_update_summary),
+        checked = autoCheckUpdate,
+        onCheckedChange = { enabled ->
+            Configs.autoCheckUpdate = enabled
+            autoCheckUpdate = enabled
+        },
+        startAction = { SettingsStartIcon(Icons.Outlined.Refresh) },
+    )
 }
 
 @Composable

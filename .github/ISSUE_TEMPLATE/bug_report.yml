@@ -27,8 +27,8 @@ body:
   - type: input
     attributes:
       label: NPatch version / NPatch 版本
-      description: Open NPatch → "About NPatch" on the home page. Fill in both the version and the build number, e.g. `1.1.1 (905)`. Never "latest". / 打开 NPatch 首页的「关于 NPatch」，同时填写版本号与构建号，例如 `1.1.1 (905)`。不要填「最新」。
-      placeholder: "e.g. 1.1.1 (905)"
+      description: Open NPatch → "About NPatch" on the home page. Fill in both the version and the build number, e.g. `1.1.1 (906)`. Never "latest". / 打开 NPatch 首页的「关于 NPatch」，同时填写版本号与构建号，例如 `1.1.1 (906)`。不要填「最新」。
+      placeholder: "e.g. 1.1.1 (906)"
     validations:
       required: true
 
