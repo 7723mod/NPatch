@@ -693,12 +693,10 @@ public class SigBypass {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     ApplicationInfo appInfo = (ApplicationInfo) param.thisObject;
-                    if (!stealthModeActive) {
-                        if (isModuleCaller()) {
-                            replaceModuleApplicationInfoPaths(context, appInfo);
-                        } else {
-                            replaceApplicationInfoPaths(context, appInfo);
-                        }
+                    if (isModuleCaller()) {
+                        replaceModuleApplicationInfoPaths(context, appInfo);
+                    } else {
+                        replaceApplicationInfoPaths(context, appInfo);
                     }
                     restoreApplicationInfoVersionCode(context, appInfo);
                 }
@@ -745,12 +743,10 @@ public class SigBypass {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     ApplicationInfo appInfo = (ApplicationInfo) param.getResult();
-                    if (!stealthModeActive) {
-                        if (isModuleCaller()) {
-                            replaceModuleApplicationInfoPaths(context, appInfo);
-                        } else {
-                            replaceApplicationInfoPaths(context, appInfo);
-                        }
+                    if (isModuleCaller()) {
+                        replaceModuleApplicationInfoPaths(context, appInfo);
+                    } else {
+                        replaceApplicationInfoPaths(context, appInfo);
                     }
                     restoreApplicationInfoVersionCode(context, appInfo);
                 }
