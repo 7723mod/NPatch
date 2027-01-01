@@ -34,6 +34,7 @@ import top.nkbe.npatch.share.Constants;
 import top.nkbe.npatch.share.PatchConfig;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -789,7 +790,7 @@ public class LSPApplication {
             if (baseClassLoader != null) {
                 try (InputStream is = baseClassLoader.getResourceAsStream(Constants.PROVIDER_DEX_ASSET_PATH)) {
                     if (is != null) {
-                        dexBytes = is.readAllBytes();
+                        dexBytes = readAllBytesCompat(is);
                     }
                 } catch (Throwable ignored) {
                 }
@@ -818,7 +819,7 @@ public class LSPApplication {
                     }
                     if (targetEntry != null) {
                         try (InputStream is = zip.getInputStream(targetEntry)) {
-                            dexBytes = is.readAllBytes();
+                            dexBytes = readAllBytesCompat(is);
                         }
                     }
                 } catch (Throwable t) {
@@ -846,6 +847,16 @@ public class LSPApplication {
             Log.e(TAG, "Failed to prepare provider dex", t);
         }
         return null;
+    }
+
+    private static byte[] readAllBytesCompat(InputStream is) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = is.read(buffer)) != -1) {
+            baos.write(buffer, 0, read);
+        }
+        return baos.toByteArray();
     }
 
     private static void appendHostDexPath(ClassLoader loader, String dexPath) {

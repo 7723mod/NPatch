@@ -25,6 +25,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
@@ -392,16 +393,13 @@ public class SigBypass {
                     replaceSignatureArray(history, replacements);
                 }
                 // Try to replace internal fields if methods don't work or for deeper coverage
-                Object mSigningDetails = XposedHelpers.getObjectField(signingInfo, "mSigningDetails");
+                Field detailsField = XposedHelpers.findFieldIfExists(signingInfo.getClass(), "mSigningDetails");
+                Object mSigningDetails = detailsField == null ? null : detailsField.get(signingInfo);
                 if (mSigningDetails != null) {
-                    Signature[] pastSignatures = (Signature[]) XposedHelpers.getObjectField(mSigningDetails, "pastSigningCertificates");
-                    if (pastSignatures != null && pastSignatures.length > 0) {
-                        replaceSignatureArray(pastSignatures, replacements);
-                    }
-                    Signature[] currentSignatures = (Signature[]) XposedHelpers.getObjectField(mSigningDetails, "signatures");
-                    if (currentSignatures != null && currentSignatures.length > 0) {
-                        replaceSignatureArray(currentSignatures, replacements);
-                    }
+                    replaceSignatureFieldIfPresent(
+                            mSigningDetails, replacements, "mPastSigningCertificates", "pastSigningCertificates");
+                    replaceSignatureFieldIfPresent(
+                            mSigningDetails, replacements, "mSignatures", "signatures");
                 }
             } catch (Throwable e) {
                 Log.w(TAG, "fail to reinforce signingInfo for " + packageName, e);
@@ -489,6 +487,29 @@ public class SigBypass {
             cloned[i] = signatures[i] == null ? null : new Signature(signatures[i].toByteArray());
         }
         return cloned;
+    }
+
+    static boolean replaceSignatureFieldIfPresent(Object target, Signature[] replacements, String... fieldNames) {
+        if (target == null || replacements == null || replacements.length == 0 || fieldNames == null) return false;
+        for (String fieldName : fieldNames) {
+            Field field = XposedHelpers.findFieldIfExists(target.getClass(), fieldName);
+            if (field == null) continue;
+            try {
+                field.setAccessible(true);
+                Object value = field.get(target);
+                if (value instanceof Signature[] existing && existing.length > 0) {
+                    if (existing.length == replacements.length) {
+                        replaceSignatureArray(existing, replacements);
+                    } else {
+                        field.set(target, cloneSignatures(replacements));
+                    }
+                    return true;
+                }
+            } catch (Throwable e) {
+                Log.w(TAG, "fail to update SigningDetails field " + fieldName, e);
+            }
+        }
+        return false;
     }
 
     private static void replaceSignatureArray(Signature[] target, Signature[] replacements) {
@@ -861,6 +882,10 @@ public class SigBypass {
         javaIoHooked = true;
     }
 
+    static boolean shouldHookGetPackageInfoForLevel(int hookLevel) {
+        return hookLevel >= Constants.SIGBYPASS_HIGH;
+    }
+
     private static int effectiveHookLevel(int sigBypassLevel) {
         if (sigBypassLevel == Constants.SIGBYPASS_SECCOMP) {
             return Constants.SIGBYPASS_EXTREME;
@@ -976,6 +1001,9 @@ public class SigBypass {
             hookHasSigningCertificate(context);
             hookGetApplicationInfo(context);
             hookApkPathAccessors(context);
+            if (shouldHookGetPackageInfoForLevel(hookLevel)) {
+                hookGetPackageInfo(context);
+            }
         }
 
         if (hookLevel >= Constants.SIGBYPASS_EXTREME) {
@@ -985,7 +1013,6 @@ public class SigBypass {
             }
             hookPackageParserGeneratePackageInfo(context);
             hookApplicationInfoConstructor(context);
-            hookGetPackageInfo(context);
 
             // When Seccomp-BPF is active it already traps raw svc #0 from the kernel, so patching
             // host .so svc instructions and hooking linker64 is unnecessary. If Seccomp was not

@@ -652,7 +652,7 @@ class NPatch(
             val providerStream = javaClass.classLoader.getResourceAsStream("assets/mtprovider.dex")
                 ?: throw PatchError("Fatal: Could not find assets/mtprovider.dex in patcher resources!")
             providerStream.use { input ->
-                val dexBytes = input.readAllBytes()
+                val dexBytes = input.readBytes()
                 zipMaker.putNextEntry(providerDexName)
                 zipMaker.writeFully(ByteArrayInputStream(dexBytes))
                 zipMaker.closeEntry()
