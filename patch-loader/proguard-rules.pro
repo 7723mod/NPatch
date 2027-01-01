@@ -1,7 +1,4 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
--obfuscationdictionary ../proguard/obfuscation-dictionary.txt
--classobfuscationdictionary ../proguard/obfuscation-dictionary.txt
--packageobfuscationdictionary ../proguard/obfuscation-dictionary.txt
 -repackageclasses 'top.nkbe.npatch.loader.internal'
 -allowaccessmodification
 -renamesourcefileattribute SourceFile
