@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.31.1)
-project(npatch)
+project(npatch C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 23)
 file(TO_CMAKE_PATH "${CORE_ROOT}" CORE_ROOT)
@@ -17,7 +17,7 @@ add_subdirectory(${CORE_ROOT} core)
 # on the next build instead of silently missing from SRC_LIST until something else forces a
 # reconfigure (e.g. editing CMakeLists.txt itself), which then fails the link with an undefined
 # symbol for whatever that new file was supposed to define.
-file(GLOB SRC_LIST CONFIGURE_DEPENDS src/*.cpp src/jni/*.cpp)
+file(GLOB SRC_LIST CONFIGURE_DEPENDS src/*.cpp src/jni/*.cpp src/jni/*.S)
 list(APPEND SRC_LIST api/patch_main.cpp)
 
 add_library(${PROJECT_NAME} SHARED ${SRC_LIST})
@@ -26,7 +26,14 @@ target_include_directories(${PROJECT_NAME} PUBLIC include)
 target_include_directories(${PROJECT_NAME} PRIVATE src)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CORE_ROOT}/include)
 target_include_directories(${PROJECT_NAME} PRIVATE ${EXTERNAL_ROOT}/fmt/include)
-target_include_directories(${PROJECT_NAME} PRIVATE ${EXTERNAL_ROOT}/dobby/include)
+target_include_directories(${PROJECT_NAME} PRIVATE
+        ${EXTERNAL_ROOT}/dobby
+        ${EXTERNAL_ROOT}/dobby/include
+        ${EXTERNAL_ROOT}/dobby/source
+        ${EXTERNAL_ROOT}/dobby/source/include
+        ${EXTERNAL_ROOT}/dobby/source/Backend/UserMode
+        ${EXTERNAL_ROOT}/dobby/external
+        ${EXTERNAL_ROOT}/dobby/external/logging)
 target_include_directories(${PROJECT_NAME} PRIVATE ${LSPLANT_ROOT}/lsplant/src/main/jni/include)
 target_compile_definitions(${PROJECT_NAME} PRIVATE
         VERSION_CODE=${VERSION_CODE}

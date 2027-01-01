@@ -24,6 +24,7 @@
 
 #include "dobby.h"
 #include "sig_bypass_paths.h"
+#include "syscall_trampoline_arm64.h"
 
 #include <cstdint>
 #include <cstring>
@@ -83,13 +84,13 @@ namespace lspd {
         // practice (any app code that opens files at all keeps re-entering this check), so a log
         // line per call would mean real I/O (liblog) on a hot path for no diagnostic benefit beyond
         // the one-time "armed" log in enable_svc_redirect_impl.
-        void svcHandler(void* /*address*/, DobbyRegisterContext* ctx) {
-            long nr = static_cast<long>(ctx->general.regs.x8);
-            if (!isPathSyscall(nr)) return;
-            // arm64 has only the *at syscalls; all carry the pathname in x1 (dirfd in x0).
-            auto* path = reinterpret_cast<const char*>(ctx->general.regs.x1);
-            if (!path_matches_target(path)) return;
-            ctx->general.regs.x1 = reinterpret_cast<uint64_t>(g_redirect_path.c_str());
+        const char* resolve_svc_pathname(long nr, const char* path) {
+            if (!isPathSyscall(nr) || path == nullptr) return path;
+            const uintptr_t untagged =
+                    reinterpret_cast<uintptr_t>(path) & ((uintptr_t{1} << 56) - 1);
+            if (untagged < 4096 || untagged >= (uintptr_t{1} << 52)) return path;
+            if (!path_matches_target(path)) return path;
+            return g_redirect_path.c_str();
         }
 
         // Some ROMs (e.g. Honor MagicOS 9) map .text execute-only (XOM: `--x` with no read
@@ -121,8 +122,8 @@ namespace lspd {
                 if (words[i] != kSvc0) continue;
                 uintptr_t addr = base + i * sizeof(uint32_t);
                 if (!g_instrumented.insert(addr).second) continue;  // already done in an earlier scan
-                if (DobbyInstrument(reinterpret_cast<void*>(addr), &svcHandler) != 0) {
-                    LOGW("SvcBypass: DobbyInstrument failed at {:#x}", addr);
+                if (!InstallArm64SyscallStub(addr)) {
+                    LOGW("SvcBypass: stub install failed at {:#x}", addr);
                     g_instrumented.erase(addr);
                 } else {
                     ++done;
@@ -260,6 +261,11 @@ namespace lspd {
         }
 
     } // namespace
+
+    extern "C" __attribute__((visibility("hidden"))) const char* npatch_resolve_svc_path(
+            long nr, const char* pathname) {
+        return resolve_svc_pathname(nr, pathname);
+    }
 
 #endif // __aarch64__
 
