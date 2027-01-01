@@ -42,7 +42,7 @@ We sincerely invite you to join our [Telegram](https://t.me/NPatch) group to get
 ```bash
 java -jar jar-v<verName>-<verCode>-release.jar --manager target.apk
 ```
-See the [Usage Guide](https://npatch.nkbe.top/en/guide/usage.html) for detailed CLI arguments and options.
+See the [Usage Guide](https://npatch.nkbe.top/en/guide/usage) for detailed CLI arguments and options.
 
 ## Star History
 
