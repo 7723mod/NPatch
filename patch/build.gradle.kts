@@ -34,4 +34,5 @@ dependencies {
     implementation(npatch.beust.jcommander)
     implementation(npatch.google.gson)
     testImplementation("junit:junit:4.13.2")
+    testRuntimeOnly("org.bouncycastle:bcprov-jdk18on:1.78.1")
 }

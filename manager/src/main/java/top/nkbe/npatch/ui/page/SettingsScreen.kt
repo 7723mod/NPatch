@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
@@ -74,11 +75,13 @@ import top.nkbe.npatch.network.DnsProvider
 import top.nkbe.npatch.network.NetworkDns
 import top.nkbe.npatch.service.KeepAliveService
 import top.nkbe.npatch.ui.activity.MainActivity
+import top.nkbe.npatch.ui.component.CustomKeystoreDialog
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
 import top.nkbe.npatch.ui.component.NPatchDialog
 import top.nkbe.npatch.ui.component.NPatchScaffold
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
+import top.nkbe.npatch.ui.component.localizedLabel
 import top.nkbe.npatch.ui.util.LocalFloatingBottomBarPadding
 import top.nkbe.npatch.ui.util.LocalSnackbarHost
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
@@ -584,19 +587,15 @@ fun LanguagePreference() {
 
 @Composable
 private fun KeyStore() {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val showDialog = remember { mutableStateOf(false) }
     val currentPreset = Configs.keyStorePreset
+    val presets = KeystorePreset.entries
 
-    val keyStoreItems = listOf(
-        "NPatch",
-        "FPA",
-        stringResource(R.string.settings_keystore_custom)
-    )
-    var selectedIndex by remember { mutableStateOf(keyStorePresetIndex(currentPreset)) }
+    val keyStoreItems = presets.map { it.localizedLabel() }
+    var selectedIndex by remember { mutableStateOf(presets.indexOf(currentPreset).coerceAtLeast(0)) }
     LaunchedEffect(currentPreset) {
-        selectedIndex = keyStorePresetIndex(currentPreset)
+        selectedIndex = presets.indexOf(currentPreset).coerceAtLeast(0)
     }
 
     WindowDropdownPreference(
@@ -607,171 +606,40 @@ private fun KeyStore() {
             SettingsStartIcon(Icons.Outlined.Key)
         },
         onSelectedIndexChange = { index ->
+            val targetPreset = presets.getOrNull(index) ?: return@WindowDropdownPreference
             selectedIndex = index
-            if (index == 0) {
-                scope.launch { MyKeyStore.reset() }
-            } else if (index == 1) {
-                scope.launch { MyKeyStore.setBuiltinFpa() }
-            } else {
+            if (targetPreset.builtin != null) {
+                MyKeyStore.selectBuiltin(targetPreset)
+            } else if (!MyKeyStore.selectExistingCustom()) {
                 showDialog.value = true
             }
         }
     )
 
-    if (showDialog.value) {
-        var wrongKeystore by rememberSaveable { mutableStateOf(false) }
-        var wrongPassword by rememberSaveable { mutableStateOf(false) }
-        var wrongAliasName by rememberSaveable { mutableStateOf(false) }
-        var wrongAliasPassword by rememberSaveable { mutableStateOf(false) }
-
-        var path by rememberSaveable { mutableStateOf("") }
-        var password by rememberSaveable { mutableStateOf("") }
-        var alias by rememberSaveable { mutableStateOf("") }
-        var aliasPassword by rememberSaveable { mutableStateOf("") }
-
-        val dismissDialog = {
-            showDialog.value = false
-            selectedIndex = keyStorePresetIndex(Configs.keyStorePreset)
-        }
-
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            context.contentResolver.openInputStream(uri).use { input ->
-                MyKeyStore.tmpFile.outputStream().use { output ->
-                    input?.copyTo(output)
-                }
-            }
-            path = uri.path ?: ""
-        }
-
-        val interactionSource = remember { MutableInteractionSource() }
-        LaunchedEffect(interactionSource) {
-            interactionSource.interactions.collect { interaction ->
-                if (interaction is PressInteraction.Release) {
-                    launcher.launch("*/*")
-                }
-            }
-        }
-
-        NPatchDialog(
-            title = stringResource(R.string.settings_keystore_dialog_title),
-            show = showDialog.value,
-            onDismissRequest = {
-                dismissDialog()
+    if (currentPreset == KeystorePreset.CUSTOM && Configs.customKeystoreConfigured) {
+        ArrowPreference(
+            title = stringResource(R.string.settings_keystore_edit_custom),
+            summary = stringResource(R.string.settings_keystore_custom_summary, Configs.keyStoreAlias),
+            startAction = {
+                SettingsStartIcon(Icons.Outlined.Edit)
             },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val wrongText = when {
-                    wrongAliasPassword -> stringResource(R.string.settings_keystore_wrong_alias_password)
-                    wrongAliasName -> stringResource(R.string.settings_keystore_wrong_alias)
-                    wrongPassword -> stringResource(R.string.settings_keystore_wrong_password)
-                    wrongKeystore -> stringResource(R.string.settings_keystore_wrong_keystore)
-                    else -> null
-                }
+            onClick = { showDialog.value = true }
+        )
+    }
 
-                Text(
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    text = wrongText ?: stringResource(R.string.settings_keystore_desc),
-                    color = if (wrongText != null) COUITheme.colorScheme.error else COUITheme.colorScheme.labelSecondaryVariant,
-                    style = COUITheme.textStyles.bodyM,
-                    textAlign = TextAlign.Center
-                )
-
-                TextField(
-                    value = path,
-                    onValueChange = {},
-                    label = stringResource(R.string.settings_keystore_file),
-                    backgroundMode = TextFieldMode.Rectangle,
-                    isError = wrongKeystore,
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true,
-                    interactionSource = interactionSource
-                )
-                TextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = stringResource(R.string.settings_keystore_password),
-                    backgroundMode = TextFieldMode.Rectangle,
-                    isError = wrongPassword,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TextField(
-                    value = alias,
-                    onValueChange = { alias = it },
-                    label = stringResource(R.string.settings_keystore_alias),
-                    backgroundMode = TextFieldMode.Rectangle,
-                    isError = wrongAliasName,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TextField(
-                    value = aliasPassword,
-                    onValueChange = { aliasPassword = it },
-                    label = stringResource(R.string.settings_keystore_alias_password),
-                    backgroundMode = TextFieldMode.Rectangle,
-                    isError = wrongAliasPassword,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                DialogButtonBar(
-                    negative = DialogButtonBarAction(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = dismissDialog
-                    ),
-                    positive = DialogButtonBarAction(
-                        text = stringResource(android.R.string.ok),
-                        onClick = {
-                            wrongKeystore = false
-                            wrongPassword = false
-                            wrongAliasName = false
-                            wrongAliasPassword = false
-
-                            if (path.isEmpty()) {
-                                wrongKeystore = true
-                                return@DialogButtonBarAction
-                            }
-                            try {
-                                KeyStoreHelper.loadPrivateKey(
-                                    MyKeyStore.tmpFile,
-                                    password.toCharArray(),
-                                    alias,
-                                    aliasPassword.toCharArray(),
-                                )
-                            } catch (e: KeyStoreHelper.KeyStoreLoadException) {
-                                when (e.kind) {
-                                    KeyStoreHelper.ErrorKind.INVALID_KEYSTORE -> wrongKeystore = true
-                                    KeyStoreHelper.ErrorKind.WRONG_PASSWORD -> wrongPassword = true
-                                    KeyStoreHelper.ErrorKind.WRONG_ALIAS -> wrongAliasName = true
-                                    KeyStoreHelper.ErrorKind.WRONG_ALIAS_PASSWORD -> wrongAliasPassword = true
-                                }
-                                return@DialogButtonBarAction
-                            }
-
-                            scope.launch { MyKeyStore.setCustom(password, alias, aliasPassword) }
-                            showDialog.value = false
-                        }
-                    )
-                )
+    CustomKeystoreDialog(
+        show = showDialog.value,
+        onDismiss = {
+            showDialog.value = false
+            selectedIndex = presets.indexOf(Configs.keyStorePreset).coerceAtLeast(0)
+        },
+        onConfirm = { password, alias, aliasPassword ->
+            scope.launch {
+                MyKeyStore.setCustom(password, alias, aliasPassword, selectGlobally = true)
             }
+            showDialog.value = false
         }
-    }
-}
-
-private fun keyStorePresetIndex(preset: KeystorePreset): Int {
-    return when (preset) {
-        KeystorePreset.NPATCH -> 0
-        KeystorePreset.FPA -> 1
-        KeystorePreset.CUSTOM -> 2
-    }
+    )
 }
 
 @Composable

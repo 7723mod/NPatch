@@ -33,7 +33,8 @@ object Patcher {
         private val injectDex: Boolean = false,
         private val labelOverride: String? = null,
         private val extractNativeLibs: Boolean = false,
-        private val addPermissions: List<String> = emptyList()
+        private val addPermissions: List<String> = emptyList(),
+        private val keystorePreset: KeystorePreset = Configs.keyStorePreset,
     ) {
         internal val inputApks: List<File>
             get() = resolveActualApkPaths().map { File(it).absoluteFile }
@@ -134,10 +135,20 @@ object Patcher {
                         add(perm.trim())
                     }
                 }
-                when (Configs.keyStorePreset) {
-                    KeystorePreset.NPATCH -> add("-npa")
-                    KeystorePreset.FPA -> add("-fpa")
-                    KeystorePreset.CUSTOM -> addAll(arrayOf("-k", MyKeyStore.file.path, Configs.keyStorePassword, Configs.keyStoreAlias, Configs.keyStoreAliasPassword))
+                when (val builtin = keystorePreset.builtin) {
+                    null -> addAll(
+                        arrayOf(
+                            "-k",
+                            MyKeyStore.file.path,
+                            Configs.keyStorePassword,
+                            Configs.keyStoreAlias,
+                            Configs.keyStoreAliasPassword,
+                        )
+                    )
+                    else -> {
+                        add("--keystore-preset")
+                        add(builtin.id)
+                    }
                 }
                 addAll(actualApks)
             }.toTypedArray()

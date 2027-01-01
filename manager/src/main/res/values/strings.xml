@@ -209,6 +209,9 @@
     <string name="settings_language_system">Follow System</string>
     <string name="settings_keystore">Signature keystore</string>
     <string name="settings_keystore_custom">Custom</string>
+    <string name="settings_keystore_edit_custom">Edit custom keystore</string>
+    <string name="settings_keystore_custom_summary">Alias: %1$s</string>
+    <string name="patch_keystore_follow_global">Follow settings (%1$s)</string>
     <string name="settings_keystore_dialog_title">Custom keystore</string>
     <string name="settings_keystore_file">Keystore file</string>
     <string name="settings_keystore_password">Password</string>

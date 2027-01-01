@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,14 +41,20 @@ import io.github.suqi8.coui.kmp.preference.WindowDropdownPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
+import kotlinx.coroutines.launch
 import top.nkbe.npatch.R
+import top.nkbe.npatch.config.Configs
+import top.nkbe.npatch.config.KeystorePreset
+import top.nkbe.npatch.config.MyKeyStore
 import top.nkbe.npatch.share.Constants
+import top.nkbe.npatch.ui.component.CustomKeystoreDialog
 import top.nkbe.npatch.ui.component.DialogButtonBar
 import top.nkbe.npatch.ui.component.DialogButtonBarAction
 import top.nkbe.npatch.ui.component.NPatchDialog
 import top.nkbe.npatch.ui.component.NPatchTopAppBar
 import top.nkbe.npatch.ui.component.SelectionColumn
 import top.nkbe.npatch.ui.component.SelectionColumnScope.SelectionItem
+import top.nkbe.npatch.ui.component.localizedLabel
 import top.nkbe.npatch.ui.component.settings.SettingsEditor
 import top.nkbe.npatch.ui.util.backgroundAwareCardColors
 import top.nkbe.npatch.ui.viewmodel.NewPatchViewModel
@@ -131,6 +138,8 @@ fun PatchOptionsBody(
     onAddEmbed: () -> Unit
 ) {
     val viewModel = viewModel<NewPatchViewModel>()
+    val scope = rememberCoroutineScope()
+    var showCustomKeystoreDialog by remember { mutableStateOf(false) }
     val cardShape = RoundedCornerShape(24.dp)
     val itemShape = RoundedCornerShape(16.dp)
 
@@ -287,6 +296,42 @@ fun PatchOptionsBody(
                             title = stringResource(R.string.patch_sigbypass),
                             startAction = { Icon(Icons.Outlined.Security, null) },
                             entries = sigBypassEntries
+                        )
+                        val keystoreEntries = listOf(
+                            DropdownEntry(
+                                items = buildList {
+                                    add(
+                                        DropdownItem(
+                                            text = stringResource(
+                                                R.string.patch_keystore_follow_global,
+                                                Configs.keyStorePreset.localizedLabel()
+                                            ),
+                                            selected = viewModel.keystorePreset == null,
+                                            onClick = { viewModel.keystorePreset = null }
+                                        )
+                                    )
+                                    KeystorePreset.entries.forEach { preset ->
+                                        add(
+                                            DropdownItem(
+                                                text = preset.localizedLabel(),
+                                                selected = viewModel.keystorePreset == preset,
+                                                onClick = {
+                                                    if (preset == KeystorePreset.CUSTOM && !MyKeyStore.isCustomConfigured()) {
+                                                        showCustomKeystoreDialog = true
+                                                    } else {
+                                                        viewModel.keystorePreset = preset
+                                                    }
+                                                }
+                                            )
+                                        )
+                                    }
+                                }
+                            )
+                        )
+                        WindowDropdownPreference(
+                            title = stringResource(R.string.settings_keystore),
+                            startAction = { Icon(Icons.Outlined.Key, null) },
+                            entries = keystoreEntries
                         )
                     }
                 }
@@ -528,6 +573,18 @@ fun PatchOptionsBody(
                         viewModel = viewModel
                     )
                 }
+
+                CustomKeystoreDialog(
+                    show = showCustomKeystoreDialog,
+                    onDismiss = { showCustomKeystoreDialog = false },
+                    onConfirm = { password, alias, aliasPassword ->
+                        scope.launch {
+                            MyKeyStore.setCustom(password, alias, aliasPassword, selectGlobally = false)
+                            viewModel.keystorePreset = KeystorePreset.CUSTOM
+                        }
+                        showCustomKeystoreDialog = false
+                    }
+                )
             }
         }
     }

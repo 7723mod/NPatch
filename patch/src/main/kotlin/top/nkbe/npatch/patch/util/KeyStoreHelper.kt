@@ -12,6 +12,8 @@ import java.security.KeyStore
 import java.security.KeyStoreException
 import java.security.MessageDigest
 import java.security.PrivateKey
+import java.security.Provider
+import java.security.Security
 import java.security.UnrecoverableKeyException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -29,6 +31,17 @@ import javax.crypto.BadPaddingException
  * and BKS files are loaded through the platform [KeyStore] providers.
  */
 object KeyStoreHelper {
+
+    init {
+        if (Security.getProvider("BC") == null) {
+            try {
+                val bcClass = Class.forName("org.bouncycastle.jce.provider.BouncyCastleProvider")
+                Security.addProvider(bcClass.getConstructor().newInstance() as Provider)
+            } catch (_: Throwable) {
+                // On Android, BouncyCastle is already provided by the platform.
+            }
+        }
+    }
 
     private const val JKS_MAGIC = 0xFEEDFEED.toInt()
     private const val JKS_TAG_PRIVATE_KEY = 1

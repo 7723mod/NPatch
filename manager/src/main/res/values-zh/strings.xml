@@ -207,6 +207,9 @@
     <string name="settings_language_system">跟随系统</string>
     <string name="settings_keystore">签名密钥库</string>
     <string name="settings_keystore_custom">自定义</string>
+    <string name="settings_keystore_edit_custom">编辑自定义密钥库</string>
+    <string name="settings_keystore_custom_summary">别名：%1$s</string>
+    <string name="patch_keystore_follow_global">跟随设置（%1$s）</string>
     <string name="settings_keystore_dialog_title">自定义密钥库</string>
     <string name="settings_keystore_file">密钥库文件</string>
     <string name="settings_keystore_password">密码</string>

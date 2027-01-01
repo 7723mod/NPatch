@@ -11,6 +11,7 @@ import com.wind.meditor.utils.NodeValue
 import org.apache.commons.io.FilenameUtils
 import org.apache.commons.io.IOUtils
 import top.nkbe.npatch.patch.util.ApkSignatureHelper
+import top.nkbe.npatch.patch.util.BuiltinKeystore
 import top.nkbe.npatch.patch.util.JavaLogger
 import top.nkbe.npatch.patch.util.KeyStoreHelper
 import top.nkbe.npatch.patch.util.Logger
@@ -38,10 +39,8 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
-import java.security.KeyStore
 import java.security.Provider
 import java.security.Security
-import java.security.cert.X509Certificate
 import java.util.Arrays
 import java.util.Base64
 import java.util.Locale
@@ -127,11 +126,22 @@ class NPatch(
     )
     private var keystoreArgs: MutableList<String>? = null
 
+    @field:Parameter(
+        names = ["--keystore-preset"],
+        description = "Use built-in keystore preset: npatch, fpa, lspatch (default: npatch)"
+    )
+    private var keystorePresetArg: String? = null
+
     @field:Parameter(names = ["-npa", "--npatch-keystore"], description = "Use built-in NPatch keystore")
     private var useNpatchKeystore = false
 
     @field:Parameter(names = ["-fpa", "--fpa-keystore"], description = "Use built-in FPA keystore")
     private var useFpaKeystore = false
+
+    @field:Parameter(names = ["-lsp", "--lspatch-keystore"], description = "Use built-in LSPatch keystore")
+    private var useLspatchKeystore = false
+
+    private var selectedBuiltinKeystore: BuiltinKeystore = BuiltinKeystore.DEFAULT
 
     @field:Parameter(names = ["--manager"], description = "Use manager (Cannot work with embedding modules)")
     private var useManager = false
@@ -185,15 +195,34 @@ class NPatch(
             help = true
             usageError = true
         }
-        if (keystoreArgs != null && (useNpatchKeystore || useFpaKeystore)) {
-            logger.e("Cannot use -k with -npa or -fpa\n")
+        val specifiedKeystoreOptions = listOf(
+            keystoreArgs != null,
+            keystorePresetArg != null,
+            useNpatchKeystore,
+            useFpaKeystore,
+            useLspatchKeystore,
+        ).count { it }
+        if (specifiedKeystoreOptions > 1) {
+            logger.e("Cannot combine multiple keystore options (-k, --keystore-preset, -npa, -fpa, -lsp)\n")
             help = true
             usageError = true
-        }
-        if (useNpatchKeystore && useFpaKeystore) {
-            logger.e("Cannot use -npa and -fpa at the same time\n")
-            help = true
-            usageError = true
+        } else if (keystorePresetArg != null) {
+            val resolvedPreset = BuiltinKeystore.fromId(keystorePresetArg)
+            if (resolvedPreset == null) {
+                logger.e("Unknown built-in keystore preset '$keystorePresetArg'. Supported: ${BuiltinKeystore.supportedIds()}\n")
+                help = true
+                usageError = true
+            } else {
+                selectedBuiltinKeystore = resolvedPreset
+            }
+        } else if (useNpatchKeystore) {
+            selectedBuiltinKeystore = BuiltinKeystore.NPATCH
+        } else if (useFpaKeystore) {
+            selectedBuiltinKeystore = BuiltinKeystore.FPA
+        } else if (useLspatchKeystore) {
+            selectedBuiltinKeystore = BuiltinKeystore.LSPATCH
+        } else {
+            selectedBuiltinKeystore = BuiltinKeystore.DEFAULT
         }
         if (sigbypassLevel < Constants.SIGBYPASS_NONE ||
             sigbypassLevel > Constants.SIGBYPASS_SECCOMP
@@ -306,15 +335,12 @@ class NPatch(
 
         val signatureKey: SignatureKey = try {
             val customKeystoreArgs = keystoreArgs
-            if (useNpatchKeystore || (!useFpaKeystore && customKeystoreArgs == null)) {
-                logger.i("Signing apk with built-in NPatch keystore (V2+V3, minSdk $effectiveMinSdk)...")
-                loadBuiltinKey("assets/npatch.key", NPATCH_KEYSTORE_PASSWORD_ENC, NPATCH_KEY_ALIAS_ENC)
-            } else if (useFpaKeystore) {
-                logger.i("Signing apk with built-in FPA keystore (V2+V3, minSdk $effectiveMinSdk)...")
-                loadBuiltinKey("assets/fpa_app.key", FPA_KEYSTORE_PASSWORD_ENC, FPA_KEY_ALIAS_ENC)
-            } else {
+            if (customKeystoreArgs != null) {
                 logger.i("Signing apk with custom keystore (V2+V3, minSdk $effectiveMinSdk)...")
-                loadCustomKey(customKeystoreArgs!!)
+                loadCustomKey(customKeystoreArgs)
+            } else {
+                logger.i("Signing apk with built-in ${selectedBuiltinKeystore.displayName} keystore (V2+V3, minSdk $effectiveMinSdk)...")
+                selectedBuiltinKeystore.loadSignatureKey()
             }
         } catch (e: Exception) {
             throw PatchError("Failed to load signing key", e)
@@ -722,30 +748,6 @@ class NPatch(
     }
 
     @Throws(Exception::class)
-    private fun loadBuiltinKey(
-        keystoreResource: String,
-        passwordToken: String,
-        aliasToken: String,
-    ): SignatureKey {
-        val keyStore = KeyStore.getInstance("BKS")
-        val password = decodeSecretChars(passwordToken)
-        try {
-            val resourceStream = javaClass.classLoader.getResourceAsStream(keystoreResource)
-                ?: throw IOException("Built-in keystore not found: $keystoreResource")
-            resourceStream.use { input ->
-                keyStore.load(input, password)
-            }
-
-            val alias = decodeSecretString(aliasToken)
-            val entry = keyStore.getEntry(alias, KeyStore.PasswordProtection(password)) as KeyStore.PrivateKeyEntry
-            @Suppress("UNCHECKED_CAST")
-            return GenericSignatureKey(entry.privateKey, entry.certificateChain as Array<X509Certificate>)
-        } finally {
-            Arrays.fill(password, '\u0000')
-        }
-    }
-
-    @Throws(Exception::class)
     private fun loadCustomKey(args: List<String>): SignatureKey {
         val storePassword = args[1].toCharArray()
         val keyPassword = args[3].toCharArray()
@@ -896,12 +898,6 @@ class NPatch(
             }
         }
 
-        private const val NPATCH_KEYSTORE_PASSWORD_ENC = "a2hpbm9s"
-        private const val NPATCH_KEY_ALIAS_ENC = "MT8jag=="
-        private const val FPA_KEYSTORE_PASSWORD_ENC = "a2hpbm9sbWI="
-        private const val FPA_KEY_ALIAS_ENC = "Oyoq"
-        private const val SECRET_XOR_KEY = 0x5a
-
         private const val ANDROID_MANIFEST_XML = "AndroidManifest.xml"
         private val DEX_NAME_PATTERN = Pattern.compile("^classes(\\d*)\\.dex$")
         private val ARCHES = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -1037,24 +1033,6 @@ class NPatch(
                 group.toInt()
             } catch (_: NumberFormatException) {
                 0
-            }
-        }
-
-        private fun decodeSecretChars(token: String): CharArray {
-            val encoded = Base64.getDecoder().decode(token)
-            val decoded = CharArray(encoded.size)
-            for (i in encoded.indices) {
-                decoded[i] = (encoded[i].toInt() xor SECRET_XOR_KEY).toChar()
-            }
-            return decoded
-        }
-
-        private fun decodeSecretString(token: String): String {
-            val decoded = decodeSecretChars(token)
-            try {
-                return String(decoded)
-            } finally {
-                Arrays.fill(decoded, '\u0000')
             }
         }
 

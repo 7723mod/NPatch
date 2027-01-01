@@ -9,6 +9,7 @@ import java.io.File
 object Configs {
 
     private const val PREFS_KEYSTORE_PRESET = "keystore_preset"
+    private const val PREFS_CUSTOM_KEYSTORE_CONFIGURED = "custom_keystore_configured"
     private const val PREFS_KEYSTORE_PASSWORD = "keystore_password"
     private const val PREFS_KEYSTORE_ALIAS = "keystore_alias"
     private const val PREFS_KEYSTORE_ALIAS_PASSWORD = "keystore_alias_password"
@@ -32,6 +33,20 @@ object Configs {
         )
     ) {
         lspApp.prefs.edit().putString(PREFS_KEYSTORE_PRESET, it.prefValue).apply()
+    }
+
+    private fun defaultCustomKeystoreConfigured(): Boolean {
+        return keyStorePreset == KeystorePreset.CUSTOM && File(lspApp.filesDir, "keystore.bks").isFile
+    }
+
+    var customKeystoreConfigured by delegateStateOf(
+        if (lspApp.prefs.contains(PREFS_CUSTOM_KEYSTORE_CONFIGURED)) {
+            lspApp.prefs.getBoolean(PREFS_CUSTOM_KEYSTORE_CONFIGURED, false)
+        } else {
+            defaultCustomKeystoreConfigured()
+        }
+    ) {
+        lspApp.prefs.edit().putBoolean(PREFS_CUSTOM_KEYSTORE_CONFIGURED, it).apply()
     }
 
     var language by delegateStateOf(lspApp.prefs.getString(PREFS_LANGUAGE, "")!!) {

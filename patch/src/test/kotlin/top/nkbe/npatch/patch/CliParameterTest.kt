@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import top.nkbe.npatch.patch.util.BuiltinKeystore
 import top.nkbe.npatch.patch.util.JavaLogger
 import top.nkbe.npatch.patch.util.ManifestParser
 import top.nkbe.npatch.share.PatchConfig
@@ -100,5 +101,52 @@ class CliParameterTest {
         assertTrue(decoded.overrideVersionCode)
         assertEquals(1, decoded.overrideVersionCodeValue)
         assertEquals(0L, decoded.originalVersionCode)
+    }
+
+    @Test
+    fun testKeystorePresetSelectionAndFlags() {
+        val defaultCase = NPatch(JavaLogger(), "app.apk")
+        assertFalse(getFieldValue(defaultCase, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.NPATCH, getFieldValue(defaultCase, "selectedBuiltinKeystore"))
+
+        val presetNpatch = NPatch(JavaLogger(), "--keystore-preset", "npatch", "app.apk")
+        assertFalse(getFieldValue(presetNpatch, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.NPATCH, getFieldValue(presetNpatch, "selectedBuiltinKeystore"))
+
+        val presetFpa = NPatch(JavaLogger(), "--keystore-preset", "fpa", "app.apk")
+        assertFalse(getFieldValue(presetFpa, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.FPA, getFieldValue(presetFpa, "selectedBuiltinKeystore"))
+
+        val presetLspatch = NPatch(JavaLogger(), "--keystore-preset", "lspatch", "app.apk")
+        assertFalse(getFieldValue(presetLspatch, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.LSPATCH, getFieldValue(presetLspatch, "selectedBuiltinKeystore"))
+
+        val shortNpa = NPatch(JavaLogger(), "-npa", "app.apk")
+        assertFalse(getFieldValue(shortNpa, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.NPATCH, getFieldValue(shortNpa, "selectedBuiltinKeystore"))
+
+        val shortFpa = NPatch(JavaLogger(), "-fpa", "app.apk")
+        assertFalse(getFieldValue(shortFpa, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.FPA, getFieldValue(shortFpa, "selectedBuiltinKeystore"))
+
+        val shortLsp = NPatch(JavaLogger(), "-lsp", "app.apk")
+        assertFalse(getFieldValue(shortLsp, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.LSPATCH, getFieldValue(shortLsp, "selectedBuiltinKeystore"))
+
+        val longLsp = NPatch(JavaLogger(), "--lspatch-keystore", "app.apk")
+        assertFalse(getFieldValue(longLsp, "usageError") as Boolean)
+        assertEquals(BuiltinKeystore.LSPATCH, getFieldValue(longLsp, "selectedBuiltinKeystore"))
+
+        val invalidPreset = NPatch(JavaLogger(), "--keystore-preset", "nope", "app.apk")
+        assertTrue(getFieldValue(invalidPreset, "usageError") as Boolean)
+
+        val conflictBuiltin = NPatch(JavaLogger(), "-npa", "-lsp", "app.apk")
+        assertTrue(getFieldValue(conflictBuiltin, "usageError") as Boolean)
+
+        val conflictPresetAndFlag = NPatch(JavaLogger(), "--keystore-preset", "lspatch", "-fpa", "app.apk")
+        assertTrue(getFieldValue(conflictPresetAndFlag, "usageError") as Boolean)
+
+        val conflictCustomAndPreset = NPatch(JavaLogger(), "-k", "a.jks", "p", "a", "p", "--keystore-preset", "lspatch", "app.apk")
+        assertTrue(getFieldValue(conflictCustomAndPreset, "usageError") as Boolean)
     }
 }

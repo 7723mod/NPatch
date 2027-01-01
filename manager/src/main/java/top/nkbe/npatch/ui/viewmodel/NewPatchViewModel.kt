@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import top.nkbe.npatch.Patcher
+import top.nkbe.npatch.config.Configs
+import top.nkbe.npatch.config.KeystorePreset
 import top.nkbe.npatch.share.PatchConfig
 import top.nkbe.npatch.patch.util.ManifestParser
 import nkbe.util.NeoPackageManager
@@ -61,6 +63,7 @@ class NewPatchViewModel : ViewModel() {
     var hideLibs by mutableStateOf(false)
     var usesCleartextTraffic by mutableStateOf(false)
     var injectDex by mutableStateOf(false)
+    var keystorePreset by mutableStateOf<KeystorePreset?>(null)
     var presetPermissions by mutableStateOf<Set<String>>(emptySet())
     var customPermissions by mutableStateOf("")
     var hasSubProcesses by mutableStateOf(false)
@@ -127,6 +130,7 @@ class NewPatchViewModel : ViewModel() {
         hideLibs = false
         usesCleartextTraffic = false
         injectDex = false
+        keystorePreset = null
         hasSubProcesses = false
         subProcessCount = 0
         subProcesses = emptyList()
@@ -154,6 +158,7 @@ class NewPatchViewModel : ViewModel() {
         patchedPackageName = ""
         overrideLabel = ""
         extractNativeLibs = false
+        keystorePreset = null
         presetPermissions = emptySet()
         customPermissions = ""
         try {
@@ -225,7 +230,8 @@ class NewPatchViewModel : ViewModel() {
             injectDex = injectDex,
             labelOverride = overrideLabel.trim().ifEmpty { null },
             extractNativeLibs = extractNativeLibs,
-            addPermissions = getPermissionsToInject()
+            addPermissions = getPermissionsToInject(),
+            keystorePreset = keystorePreset ?: Configs.keyStorePreset,
         )
         patchState = PatchState.PATCHING
     }
