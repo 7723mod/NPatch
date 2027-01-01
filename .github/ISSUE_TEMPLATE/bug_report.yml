@@ -27,8 +27,8 @@ body:
   - type: input
     attributes:
       label: NPatch version / NPatch 版本
-      description: Open NPatch → "About NPatch" on the home page. Fill in both the version and the build number, e.g. `1.1.0 (856)`. Never "latest". / 打开 NPatch 首页的「关于 NPatch」，同时填写版本号与构建号，例如 `1.1.0 (856)`。不要填「最新」。
-      placeholder: "e.g. 1.1.0 (856)"
+      description: Open NPatch → "About NPatch" on the home page. Fill in both the version and the build number, e.g. `1.1.1 (905)`. Never "latest". / 打开 NPatch 首页的「关于 NPatch」，同时填写版本号与构建号，例如 `1.1.1 (905)`。不要填「最新」。
+      placeholder: "e.g. 1.1.1 (905)"
     validations:
       required: true
 
@@ -47,7 +47,7 @@ body:
   - type: dropdown
     attributes:
       label: Signature bypass level / 签名绕过等级
-      description: The level selected when patching (Patch screen → Signature bypass). Levels 3/4/5 each enable a different, mutually exclusive native mechanism, so a wrong level sends us to the wrong code. / 修补时选择的等级（打包页面 → 签名绕过）。3/4/5 各自启用不同且互斥的 native 机制，等级填错会让我们查错代码。
+      description: The level selected when patching (Patch screen → Signature bypass). Levels 3/4/5/6 each enable a different, mutually exclusive native mechanism, so a wrong level sends us to the wrong code. / 修补时选择的等级（打包页面 → 签名绕过）。3/4/5/6 各自启用不同且互斥的 native 机制，等级填错会让我们查错代码。
       options:
         - "0 - None / 无"
         - "1 - Basic / 基础"
@@ -55,6 +55,7 @@ body:
         - "3 - Extreme / 极限"
         - "4 - Seccomp"
         - "5 - Stealth / 隐身"
+        - "6 - Neon"
         - Not sure / 不确定
     validations:
       required: true
