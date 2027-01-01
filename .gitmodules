@@ -2,3 +2,7 @@
 	path = core
 	url = https://github.com/Nk-Be/Vector.git
 	branch = core-881
+[submodule "lsplant"]
+	path = lsplant
+	url = https://github.com/HSSkyBoy/lsplant.git
+	branch = master

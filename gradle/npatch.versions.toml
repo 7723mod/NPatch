@@ -1,4 +1,5 @@
 [versions]
+ndk = "30.0.16248370"
 room = "2.8.3"
 shizuku = "13.1.5"
 hiddenapi = "4.4.0"
@@ -58,3 +59,4 @@ google-gson = { module = "com.google.code.gson:gson", version.ref = "google-gson
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version = "4.3" }
+cxx-full = { module = "org.lsposed.libcxx:libcxx-full", version.ref = "ndk" }

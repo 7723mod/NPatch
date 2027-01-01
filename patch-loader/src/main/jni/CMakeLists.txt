@@ -1,7 +1,11 @@
-project(npatch)
 cmake_minimum_required(VERSION 3.31.1)
+project(npatch)
 
 set(CMAKE_CXX_STANDARD 23)
+file(TO_CMAKE_PATH "${CORE_ROOT}" CORE_ROOT)
+file(TO_CMAKE_PATH "${EXTERNAL_ROOT}" EXTERNAL_ROOT)
+file(TO_CMAKE_PATH "${LSPLANT_ROOT}" LSPLANT_ROOT)
+set(LSPLANT_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_compile_definitions(
         VERSION_CODE=${VERSION_CODE}
         VERSION_NAME=\"${VERSION_NAME}\")
@@ -23,7 +27,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE src)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CORE_ROOT}/include)
 target_include_directories(${PROJECT_NAME} PRIVATE ${EXTERNAL_ROOT}/fmt/include)
 target_include_directories(${PROJECT_NAME} PRIVATE ${EXTERNAL_ROOT}/dobby/include)
-target_include_directories(${PROJECT_NAME} PRIVATE ${EXTERNAL_ROOT}/lsplant/lsplant/src/main/jni/include)
+target_include_directories(${PROJECT_NAME} PRIVATE ${LSPLANT_ROOT}/lsplant/src/main/jni/include)
 target_compile_definitions(${PROJECT_NAME} PRIVATE
         VERSION_CODE=${VERSION_CODE}
         VERSION_NAME=\"${VERSION_NAME}\")

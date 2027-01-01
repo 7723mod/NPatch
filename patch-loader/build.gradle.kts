@@ -5,7 +5,7 @@ plugins {
 }
 
 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-    ndkVersion = "29.0.13846066"
+    ndkVersion = "30.0.16248370"
     defaultConfig {
         multiDexEnabled = false
 
@@ -13,6 +13,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
             cmake {
                 arguments += "-DCORE_ROOT=${File(rootDir.absolutePath, "core/native") }"
                 arguments += "-DEXTERNAL_ROOT=${File(rootDir.absolutePath, "core/external") }"
+                arguments += "-DLSPLANT_ROOT=${File(rootDir.absolutePath, "lsplant") }"
                 arguments += "-DVERSION_CODE=${rootProject.extra["verCode"]}"
                 arguments += "-DVERSION_NAME=${rootProject.extra["verName"]}"
             }
@@ -21,6 +22,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
     buildFeatures {
         buildConfig = true
+        prefab = true
     }
 
     buildTypes {
@@ -110,5 +112,6 @@ dependencies {
     implementation(npatch.hiddenapibypass)
 
     implementation(libs.gson)
+    compileOnly(npatch.cxx.full)
     testImplementation("junit:junit:4.13.2")
 }

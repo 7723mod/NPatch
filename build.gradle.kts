@@ -48,7 +48,7 @@ val apiCode = 102
 val androidMinSdkVersion = 28
 val androidTargetSdkVersion = 37
 val androidCompileSdkVersion = 37
-val androidCompileNdkVersion = "29.0.13846066"
+val androidCompileNdkVersion = "30.0.16248370"
 val androidBuildToolsVersion = "37.0.0"
 val androidSourceCompatibility = JavaVersion.VERSION_21
 val androidTargetCompatibility = JavaVersion.VERSION_21
@@ -128,7 +128,7 @@ fun Project.configureBaseExtension() {
         val buildDirFile = layout.buildDirectory.get().asFile
 
         externalNativeBuild.cmake {
-            version = "3.29.8+"
+            version = "3.31.6+"
             buildStagingDirectory = buildDirFile
         }
 
@@ -155,7 +155,7 @@ fun Project.configureBaseExtension() {
                     "-Wno-unused-value",
                     "-D__FILE__=__FILE_NAME__",
                 )
-                cppFlags.addAll(listOf("-std=c++20") + commonFlags)
+                cppFlags.addAll(listOf("-std=c++23") + commonFlags)
                 cFlags.addAll(listOf("-std=c18") + commonFlags)
                 arguments.addAll(
                     listOf(
