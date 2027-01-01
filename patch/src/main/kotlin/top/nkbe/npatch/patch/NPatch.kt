@@ -468,8 +468,17 @@ class NPatch(
                         }
 
                         logger.i("Adding native lib...")
+                        val detectedLibAbis = collectTargetLibAbis(srcApkFile, srcZip, originPackage)
+                        val targetArches = resolveTargetNativeArches(detectedLibAbis)
+                        if (detectedLibAbis.isEmpty()) {
+                            logger.i("No native libs detected in target APK; packing all supported ABIs: ${targetArches.joinToString()}")
+                        } else if (targetArches == ARCHES && detectedLibAbis.none { normalizeLibAbi(it) in ARCHES }) {
+                            logger.i("Target APK ABIs (${detectedLibAbis.joinToString()}) do not match supported NPatch ABIs; falling back to all: ${targetArches.joinToString()}")
+                        } else {
+                            logger.i("Target APK ABIs (${detectedLibAbis.joinToString()}) -> packing NPatch native libs: ${targetArches.joinToString()}")
+                        }
                         var addedAny = false
-                        for (arch in ARCHES) {
+                        for (arch in targetArches) {
                             val targetEntryName = "assets/npatch/so/$arch/libnpatch.so"
                             val binResName = "assets/npatch/so/$arch/libnpatch.bin"
                             val rawInput = javaClass.classLoader.getResourceAsStream(binResName)
@@ -850,6 +859,33 @@ class NPatch(
         }
     }
 
+    internal fun collectTargetLibAbis(
+        srcApkFile: File,
+        srcZip: ZipFile,
+        originPackage: String?,
+    ): Set<String> {
+        val abis = LinkedHashSet<String>(extractApkLibAbis(srcZip))
+        if (apkPaths.size > 1 && !originPackage.isNullOrEmpty()) {
+            for (otherPath in apkPaths) {
+                val otherFile = File(otherPath).absoluteFile
+                if (otherFile == srcApkFile.absoluteFile || !otherFile.isFile) continue
+                try {
+                    ZipFile(otherFile).use { otherZip ->
+                        val otherManifest = otherZip.getEntry(ANDROID_MANIFEST_XML) ?: return@use
+                        val otherPair = otherZip.getInputStream(otherManifest).use { input ->
+                            ManifestParser.parseManifestFile(input)
+                        }
+                        if (otherPair?.packageName == originPackage && !otherPair.splitName.isNullOrEmpty()) {
+                            abis.addAll(extractApkLibAbis(otherZip))
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        return abis
+    }
+
     companion object {
         init {
             try {
@@ -868,8 +904,42 @@ class NPatch(
 
         private const val ANDROID_MANIFEST_XML = "AndroidManifest.xml"
         private val DEX_NAME_PATTERN = Pattern.compile("^classes(\\d*)\\.dex$")
-        private val ARCHES = listOf("arm64-v8a", "x86_64")
+        private val ARCHES = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         private const val NATIVE_LIB_ASSET_PATH = "assets/npatch/libnpatch.so"
+
+        @JvmStatic
+        internal fun normalizeLibAbi(abi: String): String = when (abi) {
+            "armeabi" -> "armeabi-v7a"
+            else -> abi
+        }
+
+        @JvmStatic
+        internal fun extractApkLibAbis(zip: ZipFile): Set<String> {
+            val abis = LinkedHashSet<String>()
+            for (entry in zip.getEntries()) {
+                val name = entry.name
+                if (!name.startsWith("lib/") || !name.endsWith(".so")) continue
+                val rest = name.removePrefix("lib/")
+                val slashIndex = rest.indexOf('/')
+                if (slashIndex > 0) {
+                    abis.add(rest.substring(0, slashIndex))
+                }
+            }
+            return abis
+        }
+
+        @JvmStatic
+        internal fun resolveTargetNativeArches(
+            detectedLibAbis: Set<String>,
+            supportedArches: List<String> = ARCHES,
+        ): List<String> {
+            if (detectedLibAbis.isEmpty()) {
+                return supportedArches
+            }
+            val normalized = detectedLibAbis.mapTo(HashSet(), ::normalizeLibAbi)
+            val matched = supportedArches.filter { it in normalized }
+            return if (matched.isNotEmpty()) matched else supportedArches
+        }
 
         @JvmStatic
         @Throws(IOException::class)

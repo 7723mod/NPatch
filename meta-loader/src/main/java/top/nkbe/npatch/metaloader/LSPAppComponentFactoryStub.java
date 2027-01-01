@@ -56,6 +56,7 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
 
     static {
         ABI_BY_INSTRUCTION_SET.put("arm64", "arm64-v8a");
+        ABI_BY_INSTRUCTION_SET.put("arm", "armeabi-v7a");
         ABI_BY_INSTRUCTION_SET.put("x86_64", "x86_64");
 
         if (ActivityThread.currentActivityThread() == null) {
@@ -91,7 +92,7 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
         );
 
         int sigBypassLevel = readConfig(loader);
-        hideLibs = hideLibs && sigBypassLevel > Constants.SIGBYPASS_NONE;
+        hideLibs = hideLibs && Process.is64Bit() && sigBypassLevel > Constants.SIGBYPASS_NONE;
 
         String abi = resolveAbi();
 
@@ -169,6 +170,12 @@ public class LSPAppComponentFactoryStub extends AppComponentFactory {
             for (String candidate : Build.SUPPORTED_64_BIT_ABIS) {
                 if ("arm64-v8a".equals(candidate) || "x86_64".equals(candidate)) {
                     return candidate;
+                }
+            }
+        } else if (!Process.is64Bit() && Build.SUPPORTED_32_BIT_ABIS != null) {
+            for (String candidate : Build.SUPPORTED_32_BIT_ABIS) {
+                if ("armeabi-v7a".equals(candidate) || "armeabi".equals(candidate)) {
+                    return "armeabi-v7a";
                 }
             }
         }

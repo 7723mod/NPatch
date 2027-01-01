@@ -183,11 +183,15 @@ namespace lspd {
         };
 
         auto stub = JNI_FindClass(env, "top/nkbe/npatch/metaloader/LSPAppComponentFactoryStub");
+#if defined(__arm__)
+        hide_libs_ = false;
+#else
         auto hide_libs_field = JNI_GetStaticFieldID(env, stub, "hideLibs", "Z");
         hide_libs_ = hide_libs_field != nullptr && JNI_GetStaticBooleanField(env, stub, hide_libs_field);
         if (hide_libs_) {
             PrepareLibHideSnapshots();
         }
+#endif
 
         auto dex_field = JNI_GetStaticFieldID(env, stub, "dex", "[B");
         ScopedLocalRef<jbyteArray> array = JNI_GetStaticObjectField(env, stub, dex_field);
