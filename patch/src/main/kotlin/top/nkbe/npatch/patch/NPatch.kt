@@ -283,6 +283,7 @@ class NPatch(
         logger.d("original appComponentFactory class: $appComponentFactory")
         logger.d("original split name: ${pair.splitName}")
         logger.d("original minSdkVersion: $minSdkVersion")
+        logger.d("original versionCode: ${pair.originalVersionCode}")
 
         logger.i("permissions size: ${pair.permissions?.size ?: 0}")
         logger.i("use-permissions size: ${pair.use_permissions?.size ?: 0}")
@@ -396,6 +397,10 @@ class NPatch(
                         }
 
                         // modify manifest
+                        val recordedOriginalVersionCode = if (overrideVersionCode) pair.originalVersionCode else 0L
+                        if (overrideVersionCode && recordedOriginalVersionCode > 0L) {
+                            logger.i("Preserving original versionCode $recordedOriginalVersionCode for runtime restoration")
+                        }
                         val config = PatchConfig(
                             useManager,
                             debuggableFlag,
@@ -411,7 +416,8 @@ class NPatch(
                             hideLibs && sigbypassLevel > Constants.SIGBYPASS_NONE,
                             usesCleartextTraffic,
                             overrideTargetSdk,
-                            overrideTargetSdkValue
+                            overrideTargetSdkValue,
+                            recordedOriginalVersionCode
                         )
                         val configBytes = Gson().toJson(config).toByteArray(StandardCharsets.UTF_8)
                         val metadata = Base64.getEncoder().encodeToString(configBytes)

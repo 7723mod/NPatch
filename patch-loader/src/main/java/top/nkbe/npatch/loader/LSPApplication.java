@@ -345,6 +345,9 @@ public class LSPApplication {
         registerModuleCallerPrefixes(service);
         SigBypass.registerModuleNativeLibraryRoots(context);
         SigBypass.doSigBypass(context, config.lspConfig.sigBypassLevel, config.hideLibs);
+        if (config.overrideVersionCode && config.originalVersionCode > 0L) {
+            SigBypass.enableVersionCodeRestore(context);
+        }
         disableProfile(context);
 
         // Realize the target's class loader now that hooks, modules and signature bypass are all armed.
@@ -475,6 +478,12 @@ public class LSPApplication {
             logInfo("Loaded patch config for " + config.newPackage + ", useManager=" + config.useManager + ", outputLog=" + config.outputLog);
             Log.i(TAG, "Use manager: " + config.useManager);
             Log.i(TAG, "Signature bypass level: " + config.lspConfig.sigBypassLevel);
+            if (config.overrideVersionCode && config.originalVersionCode > 0L) {
+                SigBypass.setOriginalVersionCode(config.newPackage, config.originalVersionCode);
+                SigBypass.restoreApplicationInfoVersionCode(null, appInfo);
+            } else {
+                SigBypass.setOriginalVersionCode(null, 0L);
+            }
 
             CacheCleaner.handlePatchUpgrade(appInfo, installedApkPath);
             final ApplicationInfo appInfoRef = appInfo;

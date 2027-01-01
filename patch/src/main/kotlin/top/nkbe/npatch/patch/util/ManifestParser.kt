@@ -22,6 +22,9 @@ object ManifestParser {
         var splitName: String? = null
         var appComponentFactory: String? = null
         var minSdkVersion = 0
+        var versionCode = 0
+        var versionCodeMajor = 0
+        var hasVersionCode = false
         val permissions = ArrayList<String>()
         val usePermissions = ArrayList<String>()
         val authorities = ArrayList<String>()
@@ -45,6 +48,20 @@ object ManifestParser {
                             }
                             if ("split" == attrName || attrNameRes == 0x01010549) {
                                 splitName = parser.getAttrValue(i)!!.toString()
+                            }
+                            if ("versionCode" == attrName || attrNameRes == 0x0101021b) {
+                                val parsed = parseIntAttr(parser.getAttrValue(i))
+                                if (parsed != null) {
+                                    versionCode = parsed
+                                    hasVersionCode = true
+                                }
+                            }
+                            if ("versionCodeMajor" == attrName || attrNameRes == 0x01010576) {
+                                val parsed = parseIntAttr(parser.getAttrValue(i))
+                                if (parsed != null) {
+                                    versionCodeMajor = parsed
+                                    hasVersionCode = true
+                                }
                             }
                         }
 
@@ -119,11 +136,29 @@ object ManifestParser {
             return null
         }
 
+        val originalVersionCode = if (hasVersionCode) {
+            combineVersionCode(versionCode, versionCodeMajor)
+        } else {
+            0L
+        }
+
         return Pair(packageName, splitName, appComponentFactory, minSdkVersion).apply {
+            this.originalVersionCode = originalVersionCode
             this.permissions = permissions
             this.use_permissions = usePermissions
             this.authorities = authorities
             this.isolatedOrMultiProcessComponents = isolatedOrMultiProcessComponents
+        }
+    }
+
+    internal fun combineVersionCode(versionCode: Int, versionCodeMajor: Int): Long {
+        return ((versionCodeMajor.toLong() and 0xFFFFFFFFL) shl 32) or (versionCode.toLong() and 0xFFFFFFFFL)
+    }
+
+    private fun parseIntAttr(value: Any?): Int? {
+        return when (value) {
+            is Number -> value.toInt()
+            else -> value?.toString()?.toIntOrNull()
         }
     }
 
@@ -160,6 +195,7 @@ object ManifestParser {
         val appComponentFactory: String?,
         val minSdkVersion: Int,
     ) {
+        var originalVersionCode: Long = 0L
         var permissions: List<String>? = null
         var use_permissions: List<String>? = null
         var authorities: List<String>? = null

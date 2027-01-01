@@ -1,5 +1,6 @@
 package top.nkbe.npatch.loader;
 
+import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 
 import org.junit.Assert;
@@ -78,5 +79,29 @@ public class SigBypassTest {
         Assert.assertFalse(SigBypass.replaceSignatureFieldIfPresent(
                 populated, new Signature[0], "signatures"));
         Assert.assertEquals(1, populated.signatures.length);
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testRestoreVersionCodeOnlyAffectsTargetPackage() {
+        long expected = (2L << 32) | 123456L;
+        SigBypass.setOriginalVersionCode("com.example.target", expected);
+        try {
+            PackageInfo targetInfo = new PackageInfo();
+            targetInfo.packageName = "com.example.target";
+            targetInfo.versionCode = 1;
+
+            SigBypass.restoreVersionCode(null, targetInfo);
+            Assert.assertEquals(123456, targetInfo.versionCode);
+
+            PackageInfo otherInfo = new PackageInfo();
+            otherInfo.packageName = "com.example.other";
+            otherInfo.versionCode = 7;
+
+            SigBypass.restoreVersionCode(null, otherInfo);
+            Assert.assertEquals(7, otherInfo.versionCode);
+        } finally {
+            SigBypass.setOriginalVersionCode(null, 0L);
+        }
     }
 }

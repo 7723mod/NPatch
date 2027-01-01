@@ -52,6 +52,8 @@ public class SigBypass {
 
     private static String redirectApkPath;
     private static String visibleApkPath;
+    private static volatile String versionCodeTargetPackage;
+    private static volatile long originalVersionCode;
     private static int activeSigBypassLevel;
     private static boolean packageInfoConstructorHooked;
     private static boolean applicationInfoConstructorHooked;
@@ -116,6 +118,84 @@ public class SigBypass {
     public static void setPaths(String originalApkPath, String patchedApkPath) {
         redirectApkPath = originalApkPath;
         visibleApkPath = patchedApkPath;
+    }
+
+    public static void setOriginalVersionCode(String packageName, long versionCode) {
+        if (packageName == null || packageName.isEmpty() || versionCode <= 0L) {
+            versionCodeTargetPackage = null;
+            originalVersionCode = 0L;
+            return;
+        }
+        versionCodeTargetPackage = packageName;
+        originalVersionCode = versionCode;
+    }
+
+    private static boolean matchesVersionCodeTarget(Context context, String packageName) {
+        if (packageName == null || packageName.isEmpty()) return false;
+        String target = versionCodeTargetPackage;
+        if (target != null && !target.isEmpty()) {
+            return target.equals(packageName);
+        }
+        return context != null && packageName.equals(context.getPackageName());
+    }
+
+    static void restoreApplicationInfoVersionCode(Context context, ApplicationInfo applicationInfo) {
+        long targetVersion = originalVersionCode;
+        if (targetVersion <= 0L || applicationInfo == null) return;
+        if (!matchesVersionCodeTarget(context, applicationInfo.packageName)) return;
+        try {
+            Field longField = XposedHelpers.findFieldIfExists(applicationInfo.getClass(), "longVersionCode");
+            if (longField != null) {
+                longField.setAccessible(true);
+                longField.setLong(applicationInfo, targetVersion);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field intField = XposedHelpers.findFieldIfExists(applicationInfo.getClass(), "versionCode");
+            if (intField != null) {
+                intField.setAccessible(true);
+                intField.setInt(applicationInfo, (int) targetVersion);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    static void restoreVersionCode(Context context, PackageInfo packageInfo) {
+        long targetVersion = originalVersionCode;
+        if (targetVersion <= 0L || packageInfo == null) return;
+        if (!matchesVersionCodeTarget(context, packageInfo.packageName)) return;
+
+        packageInfo.versionCode = (int) targetVersion;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                packageInfo.setLongVersionCode(targetVersion);
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            Field majorField = XposedHelpers.findFieldIfExists(packageInfo.getClass(), "versionCodeMajor");
+            if (majorField != null) {
+                majorField.setAccessible(true);
+                majorField.setInt(packageInfo, (int) (targetVersion >>> 32));
+            }
+        } catch (Throwable ignored) {
+        }
+        restoreApplicationInfoVersionCode(context, packageInfo.applicationInfo);
+    }
+
+    static void enableVersionCodeRestore(Context context) {
+        if (originalVersionCode <= 0L || context == null) return;
+        XLog.i(TAG, "Enabling runtime versionCode restoration to " + originalVersionCode);
+        hookGetPackageInfo(context);
+        boolean parcelHooked = hookPackageInfoConstructor(context);
+        if (!parcelHooked) {
+            hookPackageInfoCreator(context);
+        }
+        hookPackageParserGeneratePackageInfo(context);
+        hookGetApplicationInfo(context);
+        hookApplicationInfoConstructor(context);
     }
 
     private static boolean is360StubClass(String className) {
@@ -415,6 +495,7 @@ public class SigBypass {
             replaceApplicationInfoPaths(context, packageInfo.applicationInfo);
         }
         replaceSigningDetails(context, packageInfo);
+        restoreVersionCode(context, packageInfo);
     }
 
     public static ApplicationInfo createModuleCompatibleApplicationInfo(ApplicationInfo applicationInfo) {
@@ -611,11 +692,15 @@ public class SigBypass {
             XposedHelpers.findAndHookConstructor(ApplicationInfo.class, Parcel.class, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (isModuleCaller()) {
-                        replaceModuleApplicationInfoPaths(context, (ApplicationInfo) param.thisObject);
-                    } else {
-                        replaceApplicationInfoPaths(context, (ApplicationInfo) param.thisObject);
+                    ApplicationInfo appInfo = (ApplicationInfo) param.thisObject;
+                    if (!stealthModeActive) {
+                        if (isModuleCaller()) {
+                            replaceModuleApplicationInfoPaths(context, appInfo);
+                        } else {
+                            replaceApplicationInfoPaths(context, appInfo);
+                        }
                     }
+                    restoreApplicationInfoVersionCode(context, appInfo);
                 }
             });
             applicationInfoConstructorHooked = true;
@@ -659,11 +744,15 @@ public class SigBypass {
             XC_MethodHook hook = new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (isModuleCaller()) {
-                        replaceModuleApplicationInfoPaths(context, (ApplicationInfo) param.getResult());
-                    } else {
-                        replaceApplicationInfoPaths(context, (ApplicationInfo) param.getResult());
+                    ApplicationInfo appInfo = (ApplicationInfo) param.getResult();
+                    if (!stealthModeActive) {
+                        if (isModuleCaller()) {
+                            replaceModuleApplicationInfoPaths(context, appInfo);
+                        } else {
+                            replaceApplicationInfoPaths(context, appInfo);
+                        }
                     }
+                    restoreApplicationInfoVersionCode(context, appInfo);
                 }
             };
             boolean hookedAny = false;

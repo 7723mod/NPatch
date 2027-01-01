@@ -1,11 +1,14 @@
 package top.nkbe.npatch.patch
 
+import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.nkbe.npatch.patch.util.JavaLogger
+import top.nkbe.npatch.patch.util.ManifestParser
+import top.nkbe.npatch.share.PatchConfig
 
 class CliParameterTest {
 
@@ -85,5 +88,17 @@ class CliParameterTest {
 
         val invalid = NPatch(JavaLogger(), "-l", "5", "--manager", "app.apk")
         assertTrue("Levels above Lv4 should be rejected", getFieldValue(invalid, "usageError") as Boolean)
+    }
+
+    @Test
+    fun testCombineVersionCodeAndPatchConfigDefaults() {
+        assertEquals(20260401L, ManifestParser.combineVersionCode(20260401, 0))
+        assertEquals((3L shl 32) or 42L, ManifestParser.combineVersionCode(42, 3))
+
+        val legacyJson = """{"overrideVersionCode":true,"overrideVersionCodeValue":1}"""
+        val decoded = Gson().fromJson(legacyJson, PatchConfig::class.java)
+        assertTrue(decoded.overrideVersionCode)
+        assertEquals(1, decoded.overrideVersionCodeValue)
+        assertEquals(0L, decoded.originalVersionCode)
     }
 }
